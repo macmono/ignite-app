@@ -1,13 +1,85 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { Icon, type IconName } from "@/components/icon";
 import { requireLeader } from "@/lib/auth";
+import { todaySydney } from "@/lib/dates";
+import { supabaseServer } from "@/lib/supabase/server";
+import { describeAction, describeActor } from "./_lib/action-log";
+import { countConsentDue, countReportItems, whenShort } from "./_lib/reports";
 
 export const metadata: Metadata = { title: "Home" };
 
-// Placeholder: replaced in the build.
+type Tile = { n: number; label: string; href: "/leader/reports" | "/leader/prayer" | "/leader/people"; icon: IconName; urgent?: boolean };
+
 async function Content() {
-  await requireLeader();
-  return <h1>Home</h1>;
+  const me = await requireLeader();
+  const supabase = await supabaseServer();
+  const today = todaySydney();
+
+  const [reports, waiting, youth, consents, codes, log] = await Promise.all([
+    supabase
+      .from("reports")
+      .select("target_type, target_id, target_author_id, target_author_name, target_snapshot, reason, reporter_name, created_at")
+      .is("decision", null),
+    supabase.from("prayer_requests").select("id", { count: "exact", head: true }).eq("status", "waiting"),
+    supabase.from("members").select("id").eq("role", "youth"),
+    supabase.from("consents").select("member_id, received_on"),
+    supabase.rpc("join_code_status"),
+    supabase.from("audit_log").select("id, action, detail, actor_name, at").order("at", { ascending: false }).limit(10),
+  ]);
+
+  const { concerns, others } = countReportItems(reports.data ?? []);
+  const consentDue = countConsentDue(consents.data ?? [], (youth.data ?? []).map((m) => m.id), today);
+  const expired = ((codes.data ?? []) as { expired: boolean }[]).filter((c) => c.expired).length;
+  const failed = [reports, waiting, youth, consents, codes, log].some((r) => r.error);
+
+  const tiles: Tile[] = [
+    { n: concerns, label: "Urgent welfare concerns", href: "/leader/reports", icon: "alert", urgent: concerns > 0 },
+    { n: others, label: "Reports to review", href: "/leader/reports", icon: "flag" },
+    { n: waiting.count ?? 0, label: "Prayer requests to check", href: "/leader/prayer", icon: "heart" },
+    { n: consentDue, label: "Consent forms due or lapsed", href: "/leader/people", icon: "calendar" },
+    { n: expired, label: "Expired join codes", href: "/leader/people", icon: "key" },
+  ];
+
+  return (
+    <>
+      <h1>Hi {me.name}</h1>
+      {failed && <p className="error" role="alert">Some of this couldn’t load. Refresh the page to try again.</p>}
+
+      <section className="col" aria-labelledby="attn">
+        <h2 id="attn">Needs attention</h2>
+        <div className="attention">
+          {tiles.map((t) => (
+            <Link key={t.label} href={t.href} className={t.urgent ? "urgent" : undefined}>
+              <Icon name={t.icon} />
+              <span className="n">{t.n}</span>
+              <span>{t.label}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="card" aria-labelledby="log">
+        <h2 id="log">Action log</h2>
+        {(log.data ?? []).length === 0 ? (
+          <p className="m">Nothing yet. Leader actions show here.</p>
+        ) : (
+          <ul className="list">
+            {(log.data ?? []).map((e) => (
+              <li key={e.id}>
+                <span className="grow">
+                  <span><b>{describeActor(e)}</b> {describeAction(e)}</span>
+                  <span className="m"><time dateTime={e.at}>{whenShort(e.at)}</time></span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="m">Every leader decision is saved here.</p>
+      </section>
+    </>
+  );
 }
 
 export default function Page() {
