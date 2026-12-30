@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-// @ts-expect-error -- plain JS helper shared with the demo-data script
+// Plain JS helper shared with the demo-data script (allowJs is on).
 import { totp } from "../scripts/totp.mjs";
 
 type Secrets = {
