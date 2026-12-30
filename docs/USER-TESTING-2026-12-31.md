@@ -32,9 +32,19 @@
 - **Plan:** this week plus the next three, and a "Past" tag on earlier days (which can still be changed).
 - **Before deploying:** the database migrations must go live *before* this code, because the new screens read the `avatar` column.
 
+## Second round of feedback (31 Dec, late)
+
+- **Share by day:**
+  - One day at a time: day buttons from Monday to today.
+  - Each day shows its reading first, then the group's reflections, then the replies under each.
+  - Share has no post box. Reflections come only from the end of SOAP, and the server checks the reading was finished.
+  - Each post remembers its reading day (migration `20270101000200`, applied 31 Dec).
+- **Scripture context:** the day's verses only, plus "Read all of John 15 for context" (Bible Gateway, NIV, new tab). It uses none of the API.Bible quota.
+- **Text boxes:** a counter ("120 / 500") on every text box. Boxes grow and wrap, and reply boxes are no longer one-line inputs.
+
 ## Still open
 
-1. **Share shows this week's posts.** Should it be only today's, or only the posts that follow today's reading?
+1. **Share feed scope:** done (see above).
 2. **Prayer wall as sticky notes** (before launch if wanted). Warm coloured tiles with the avatar. A handwriting font only for headings or names, because handwriting is hard to read for long text.
 3. **Plan first-verse preview.** The tester asked to remove it. It's the only sign that the passage loaded correctly. Keep it but make it smaller?
 4. **Leader "view as youth"** (February). Group leaders now cover most of this. Full leaders could get a read-only view.

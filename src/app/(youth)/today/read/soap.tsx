@@ -1,5 +1,6 @@
 "use client";
 
+import { CountedTextarea } from "@/components/counted-textarea";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { FumsView } from "@/components/fums-view";
@@ -8,6 +9,7 @@ import type { Verse } from "@/lib/bible";
 import {
   applyStarter,
   canShowWhole,
+  chapterContext,
   CONSENT_PAUSED,
   currentStarter,
   markChosen,
@@ -69,7 +71,7 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
       } else setError(r.error);
     });
 
-  if (finished) return <Done dayName={dayName} firstName={firstName} groupName={groupName} canPost={canPost} headingRef={heading} />;
+  if (finished) return <Done day={day} dayName={dayName} firstName={firstName} groupName={groupName} canPost={canPost} headingRef={heading} />;
 
   const s = STEPS[step];
   const nudges = nudgesFor(s, question);
@@ -79,6 +81,7 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
   const showWhole = wholeToggle && whole;
   const shown = showWhole ? markChosen(verses, picked) : versesToQuote(verses, picked).map((v) => ({ ...v, chosen: false }));
   const pickedCount = picked.filter((n) => verses.some((v) => v.n === n)).length;
+  const chapterLink = chapterContext(passageRef);
 
   return (
     <>
@@ -132,6 +135,11 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
             <b>{passageRef} (NIV)</b> · Scripture via <a href="https://api.bible" target="_blank" rel="noopener noreferrer">API.Bible</a> ·{" "}
             <Link href="/copyright">Copyright</Link>
           </p>
+          {chapterLink && (
+            <a className="btn-link row" style={{ flexWrap: "nowrap", gap: 8 }} href={chapterLink.href} target="_blank" rel="noopener noreferrer">
+              <Icon name="book" /> <span>Read all of {chapterLink.label} for context<span className="sr-only"> (opens Bible Gateway in a new tab)</span></span>
+            </a>
+          )}
         </div>
       ) : (
         <>
@@ -196,12 +204,14 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
 }
 
 function Done({
+  day,
   dayName,
   firstName,
   groupName,
   canPost,
   headingRef,
 }: {
+  day: string;
   dayName: string | null;
   firstName: string;
   groupName: string;
@@ -231,6 +241,7 @@ function Done({
         </>
       ) : (
       <form action={action} className="col" noValidate>
+        <input type="hidden" name="day" value={day} />
         <p>Want to encourage your group? Pick a starter or write your own.</p>
         <div className="chips" role="group" aria-label="Starters">
           {STARTERS.map((s) => (
@@ -241,7 +252,7 @@ function Done({
           ))}
         </div>
         <label htmlFor="body">Your post</label>
-        <textarea
+        <CountedTextarea
           id="body"
           name="body"
           className="field"

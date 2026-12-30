@@ -1,5 +1,6 @@
 "use client";
 
+import { CountedTextarea } from "@/components/counted-textarea";
 import { useActionState, useState } from "react";
 import { Icon } from "@/components/icon";
 import { askForPrayer, type AskState } from "./actions";
@@ -35,7 +36,7 @@ export function AskForm({ groupName }: { groupName: string }) {
   return (
     <form action={action} className="card col" noValidate>
       <label htmlFor="prayer-body">Please pray for…</label>
-      <textarea
+      <CountedTextarea
         id="prayer-body" name="body" className="field" rows={3} maxLength={PRAYER_MAX} required defaultValue={state.body}
         aria-invalid={state.error ? true : undefined} aria-describedby={state.error ? "prayer-error" : undefined}
       />

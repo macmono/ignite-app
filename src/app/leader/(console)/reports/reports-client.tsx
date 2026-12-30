@@ -1,5 +1,6 @@
 "use client";
 
+import { CountedTextarea } from "@/components/counted-textarea";
 import { useActionState, useState, useTransition } from "react";
 import { Icon } from "@/components/icon";
 import { CONCERN_STEPS, type TargetType } from "../_lib/reports";
@@ -104,7 +105,7 @@ function CloseConcern({ targetType, targetId }: Target) {
         ))}
       </fieldset>
       <label htmlFor={`note-${id}`}>What you did (kept with the safeguarding record)</label>
-      <textarea id={`note-${id}`} name="note" className="field" rows={3} maxLength={2000} defaultValue={state.note} />
+      <CountedTextarea id={`note-${id}`} name="note" className="field" rows={3} maxLength={2000} defaultValue={state.note} />
       {state.error && <p className="error" role="alert">{state.error}</p>}
       <div className="row">
         <button className="btn-primary" disabled={pending}>{pending ? "Saving…" : "Record and close"}</button>

@@ -253,3 +253,10 @@ label, .lab { font-weight: 800; font-size: 15px; }
 .soap-list dd { margin: 0; }
 .check-row { flex-wrap: nowrap; align-items: flex-start; min-height: 44px; font-weight: 600; font-size: 16px; cursor: pointer; }
 .check-row input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--ink); }
+
+/* Text boxes: grow downwards and wrap; never wider than the page. */
+textarea.field { resize: vertical; max-width: 100%; overflow-wrap: break-word; white-space: pre-wrap; }
+textarea.grow { field-sizing: content; min-height: 76px; max-height: 50vh; }
+.counted { display: flex; flex-direction: column; gap: 2px; }
+.counted .count { align-self: flex-end; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.counted .count.near { color: var(--alert); font-weight: 700; }

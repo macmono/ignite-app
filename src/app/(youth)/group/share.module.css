@@ -1,0 +1,9 @@
+/* Day picker: this week, Monday up to today. */
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.day {
+  min-height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--edge);
+  border-radius: 12px; background: var(--surface); font-weight: 700; font-size: 13px; text-decoration: none; color: inherit;
+}
+.day[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+/* The day's reading, above the reflections. */
+.reading { border: 2px solid var(--ink); background: var(--soft); }

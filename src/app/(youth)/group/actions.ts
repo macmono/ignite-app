@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireYouth } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { firstError } from "@/lib/validation";
-import { GONE, idSchema, PAUSED, postBodySchema, replyBodySchema, reportSchema, TRY_AGAIN } from "./schemas";
+import { GONE, idSchema, PAUSED, replyBodySchema, reportSchema, TRY_AGAIN } from "./schemas";
 
 export type FormState = { error?: string; body?: string; done?: number };
 
@@ -14,19 +14,7 @@ type DbError = { code?: string; message?: string } | null;
 // server, so for a youth this means their consent has lapsed (or the post is gone).
 const refused = (e: DbError) => e?.code === "42501" || /row-level security/i.test(e?.message ?? "");
 
-/** Share something with your own group. */
-export async function createPost(_prev: FormState, formData: FormData): Promise<FormState> {
-  const me = await requireYouth();
-  const raw = String(formData.get("body") ?? "");
-  const body = postBodySchema.safeParse(raw);
-  if (!body.success) return { error: firstError(body.error), body: raw };
-
-  const supabase = await supabaseServer();
-  const { error } = await supabase.from("posts").insert({ group_id: me.groupId, author_id: me.memberId, body: body.data });
-  if (error) return { error: refused(error) ? PAUSED : TRY_AGAIN, body: raw };
-  refresh();
-  return { done: Date.now() };
-}
+// Reflections are shared only at the end of a SOAP reading (sharePost in today/read/actions.ts).
 
 /** Reply to a post in your group. */
 export async function createReply(_prev: FormState, formData: FormData): Promise<FormState> {

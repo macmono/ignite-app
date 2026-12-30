@@ -1,4 +1,6 @@
 import { z } from "zod";
+// Relative import: Vitest has no "@/" alias in this project.
+import { parseReference } from "../../../lib/bible";
 
 export type Step = { letter: string; title: string; prompt: string; notebook: string; questions: [string, string, string] };
 
@@ -110,3 +112,15 @@ export const postBodySchema = z
   .min(1, { error: "Write something first, or tap Not today." })
   .max(500, { error: "Keep it to 500 characters or fewer." })
   .refine((s) => !STARTERS.includes(s as (typeof STARTERS)[number]), { error: "Finish your sentence first." });
+
+/**
+ * The whole chapter for context, on Bible Gateway (NIV), as a link: no extra text is fetched
+ * or stored, so it uses none of the API.Bible quota. Null for a passage that is already a
+ * whole chapter, or one we can't read.
+ */
+export function chapterContext(passageRef: string): { href: string; label: string } | null {
+  const r = parseReference(passageRef);
+  if (!r.ok || r.value.start === undefined) return null;
+  const label = `${r.value.book} ${r.value.chapter}`;
+  return { href: `https://www.biblegateway.com/passage/?search=${encodeURIComponent(label)}&version=NIV`, label };
+}

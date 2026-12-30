@@ -5,10 +5,11 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { canPost, POSTING_PAUSED, requireYouth } from "@/lib/auth";
-import { ago } from "@/lib/dates";
+import { ago, dayHeading, isIsoDate, todaySydney, weekdayName, weekDays, weekStart } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { authorLabel, groupReplies, isLeaderRole, joinNames, prayingLine, thisWeekSince, type Person } from "./feed";
-import { Composer, DeleteButton, PrayingButton, ReplyForm } from "./group-client";
+import { authorLabel, groupReplies, isLeaderRole, joinNames, prayingLine, type Person } from "./feed";
+import { DeleteButton, PrayingButton, ReplyForm } from "./group-client";
+import styles from "./share.module.css";
 
 export const metadata: Metadata = { title: "Share" };
 
@@ -16,12 +17,17 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
   // Signing in reads the clock; keep it (and our own clock reads) out of every prerender, prefetches included.
   await io();
   const me = await requireYouth();
-  const { reported } = await searchParams;
+  const { reported, day: dayParam } = await searchParams;
   const supabase = await supabaseServer();
-  const since = thisWeekSince();
   const posting = await canPost();
 
-  const [{ data: people }, { data: leaderRows }, { data: posts }] = await Promise.all([
+  // One day at a time (user testing): this week, Monday up to today. Default: today.
+  const today = todaySydney();
+  const days = weekDays(weekStart(today)).filter((d) => d <= today);
+  const day = isIsoDate(dayParam) && days.includes(dayParam) ? dayParam : today;
+  const readHref = day === today ? "/today/read" : `/today/read?day=${day}`;
+
+  const [{ data: people }, { data: leaderRows }, { data: posts }, { data: plan }, { data: readRow }] = await Promise.all([
     supabase.from("people").select("id, display_name, role, avatar"),
     supabase.from("group_leaders").select("member_id").eq("group_id", me.groupId),
     supabase
@@ -29,9 +35,13 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
       .select("id, author_id, body, created_at")
       .eq("group_id", me.groupId)
       .is("hidden_at", null)
-      .gte("created_at", since)
-      .order("created_at", { ascending: false }),
+      .eq("day", day)
+      .order("created_at", { ascending: true }),
+    supabase.from("reading_plan").select("passage_ref, question").eq("day", day).maybeSingle(),
+    supabase.from("reading_days").select("day").eq("member_id", me.memberId).eq("day", day).maybeSingle(),
   ]);
+  const iRead = !!readRow;
+  const iShared = (posts ?? []).some((p) => p.author_id === me.memberId);
 
   const postIds = (posts ?? []).map((p) => p.id);
   const [{ data: replies }, { data: praying }] = postIds.length
@@ -60,12 +70,43 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
 
       {reported && <p className="success" role="status">Hidden. A leader will check it.</p>}
 
-      {posting ? <Composer groupName={me.groupName} /> : <p className="card soft" role="status">{POSTING_PAUSED}</p>}
+      <nav aria-label="Which day" className={styles.days}>
+        {days.map((d) => (
+          <Link
+            key={d}
+            href={d === today ? "/group" : `/group?day=${d}`}
+            className={styles.day}
+            aria-current={d === day ? "page" : undefined}
+          >
+            {d === today ? "Today" : weekdayName(d).slice(0, 3)}
+          </Link>
+        ))}
+      </nav>
 
+      {/* The day's reading comes first; reflections on it follow, then replies under each. */}
+      <section className={`card ${styles.reading}`} aria-labelledby="day-reading">
+        <p className="m">{day === today ? "Today’s reading" : `${dayHeading(day, today)}’s reading`}</p>
+        {plan?.passage_ref ? (
+          <>
+            <h2 id="day-reading" className="row"><Icon name="book" /> {plan.passage_ref}</h2>
+            {plan.question && <p><b>From your leaders:</b> {plan.question}</p>}
+            {!iRead ? (
+              <Link className="btn-primary" href={readHref}>Read it, then share a reflection</Link>
+            ) : !iShared && posting ? (
+              <p className="m">You’ve read this. Reflections are shared at the end of the reading: <Link href={readHref}>go through it again</Link> to share one.</p>
+            ) : null}
+          </>
+        ) : (
+          <h2 id="day-reading">No reading set (catch-up day)</h2>
+        )}
+      </section>
+
+      {!posting && <p className="card soft" role="status">{POSTING_PAUSED}</p>}
+
+      <h2>Reflections</h2>
       {(posts ?? []).length === 0 ? (
         <div className="card soft">
-          <p><b>Nothing here yet this week.</b></p>
-          <p>Finish today’s reading and share one thing you noticed.</p>
+          <p>No reflections on this reading yet.</p>
         </div>
       ) : (
         (posts ?? []).map((post) => {
@@ -120,7 +161,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
       )}
 
       <p className="m">
-        Posts move off this page on Monday. There’s no endless scroll. Replies are seen by your group and its leaders.
+        Reflections are shared at the end of each day’s reading and move off on Monday. Replies are seen by your group and its leaders.
       </p>
     </>
   );

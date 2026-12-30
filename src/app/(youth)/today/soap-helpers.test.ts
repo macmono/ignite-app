@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyStarter,
   canShowWhole,
+  chapterContext,
   currentStarter,
   markChosen,
   nudgesFor,
@@ -74,5 +75,18 @@ describe("SOAP helpers", () => {
     expect(postBodySchema.safeParse("God is… ").success).toBe(false);
     expect(postBodySchema.safeParse("x".repeat(501)).success).toBe(false);
     expect(postBodySchema.safeParse(null).success).toBe(false);
+  });
+});
+
+describe("chapterContext", () => {
+  it("links to the whole chapter on Bible Gateway (NIV)", () => {
+    expect(chapterContext("John 15:4–5")).toEqual({
+      href: "https://www.biblegateway.com/passage/?search=John%2015&version=NIV",
+      label: "John 15",
+    });
+  });
+  it("gives no link when the passage is already a whole chapter, or unreadable", () => {
+    expect(chapterContext("Psalm 23")).toBeNull();
+    expect(chapterContext("not a passage")).toBeNull();
   });
 });

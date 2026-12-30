@@ -113,6 +113,9 @@ test("the new member reads with SOAP, only the date is saved, and they share wit
   await newbie.getByRole("button", { name: "Share with my group" }).click();
   await expect(newbie).toHaveURL(/\/group/);
   await expect(seen(newbie, POST_TEXT)).toBeVisible();
+  // Share shows the day's reading first, and has no post box of its own: reflections come from SOAP.
+  await expect(seen(newbie, "Today’s reading")).toBeVisible();
+  await expect(newbie.getByRole("button", { name: /Share something/ })).toHaveCount(0);
 
   await newbie.goto("/today");
   await expect(newbie.getByText(/Done for today/)).toBeVisible();

@@ -1,5 +1,6 @@
 "use client";
 
+import { CountedTextarea } from "@/components/counted-textarea";
 import { useActionState, useState } from "react";
 import { Icon } from "@/components/icon";
 import { REPLY_MAX } from "@/app/leader/(console)/prayer/prayer-helpers";
@@ -27,7 +28,7 @@ export function LeaderReplyForm({ prayerId }: { prayerId: string }) {
     <form action={action} className="col" style={{ gap: 6 }}>
       <input type="hidden" name="prayerId" value={prayerId} />
       <label htmlFor={fieldId} className="m">Your reply (seen by them and the leaders)</label>
-      <textarea id={fieldId} name="body" className="field" rows={2} maxLength={REPLY_MAX} required defaultValue={state.body} autoFocus />
+      <CountedTextarea id={fieldId} name="body" className="field" rows={2} maxLength={REPLY_MAX} required defaultValue={state.body} autoFocus />
       {state.error && <p className="error" role="alert">{state.error}</p>}
       <div className="row">
         <button className="btn-secondary" disabled={pending}>{pending ? "Sending…" : "Send reply"}</button>

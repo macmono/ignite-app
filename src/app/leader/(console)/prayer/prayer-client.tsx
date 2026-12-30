@@ -1,5 +1,6 @@
 "use client";
 
+import { CountedTextarea } from "@/components/counted-textarea";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { Icon } from "@/components/icon";
 import { deleteReply, editReply, replyToPrayer, reviewPrayer, togglePraying, type ReplyState } from "./actions";
@@ -38,16 +39,15 @@ export function ReplyForm({ prayerId, to }: { prayerId: string; to: string }) {
     <form action={action} className="col" noValidate>
       <input type="hidden" name="prayerId" value={prayerId} />
       <label htmlFor={id} className="sr-only">Reply to {to}</label>
-      <div className="row">
-        <input
+      <div className="col" style={{ gap: 6 }}>
+        <CountedTextarea
+          rows={1}
           id={id}
           name="body"
           className="field"
-          style={{ flex: 1, minWidth: 0 }}
           placeholder="Write a reply"
           maxLength={REPLY_MAX}
           defaultValue={state.body}
-          autoComplete="off"
           required
         />
         <button className="btn-secondary" disabled={pending}>{pending ? "Sending…" : "Send"}</button>
@@ -101,7 +101,7 @@ export function ReplyItem({
     return (
       <div className="reply col">
         <label htmlFor={fieldId} className="m">Change your reply</label>
-        <textarea
+        <CountedTextarea
           id={fieldId}
           className="field"
           rows={3}

@@ -45,18 +45,34 @@ export async function markRead(day?: unknown): Promise<{ ok: true } | { ok: fals
 
 export type ShareState = { error?: string };
 
-/** Shares a post with the member's own group, then goes to the group page. */
+/**
+ * Shares a reflection with the member's own group at the end of a SOAP reading, then shows
+ * that day on Share. Reflections can only come from a finished reading (user testing): the
+ * reading day must be saved for this person first.
+ */
 export async function sharePost(_prev: ShareState, formData: FormData): Promise<ShareState> {
   const me = await requireYouth();
   const parsed = postBodySchema.safeParse(formData.get("body"));
   if (!parsed.success) return { error: firstError(parsed.error) };
+  const day = readingDaySchema.safeParse(formData.get("day"));
+  if (!day.success) return { error: "Couldn’t tell which reading this is for. Go back to Today and try again." };
 
   const supabase = await supabaseServer();
-  const { error } = await supabase.from("posts").insert({ group_id: me.groupId, author_id: me.memberId, body: parsed.data });
+  const { data: read } = await supabase
+    .from("reading_days")
+    .select("day")
+    .eq("member_id", me.memberId)
+    .eq("day", day.data)
+    .maybeSingle();
+  if (!read) return { error: "Finish the reading first, then you can share a reflection." };
+
+  const { error } = await supabase
+    .from("posts")
+    .insert({ group_id: me.groupId, author_id: me.memberId, body: parsed.data, day: day.data });
   if (error) {
     // 42501: the access rules refused it, which for a youth posting to their own group means consent has lapsed.
     return { error: error.code === "42501" ? CONSENT_PAUSED : "Couldn’t share that. Try again." };
   }
   revalidatePath("/group");
-  redirect("/group");
+  redirect(`/group?day=${day.data}`);
 }
