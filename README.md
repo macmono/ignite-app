@@ -7,6 +7,18 @@ Design, prototype and roadmap live in the project folder on OneDrive (`Desktop\C
 - Prototype: https://claude.ai/artifact/848wH1pLdvsJwa8h21dQ8U
 - Roadmap: https://claude.ai/artifact/UhSPNJL6AD41otNXK3X18N
 
+## Live site
+
+**https://ignite-seven-psi.vercel.app** — Vercel Hobby (free), Sydney region (`vercel.json`), database on Supabase in Sydney. All 10 end-to-end flows pass against it.
+
+Deploy a new version from this folder (signed in with `npx vercel login`):
+
+```powershell
+npx vercel deploy --prod --yes
+```
+
+Production settings live in Vercel (Project → Settings → Environment Variables): the same five as `.env.local`. Keep `CODE_PEPPER` identical everywhere, or codes issued in one place won't work in another.
+
 ## What's built (launch version, 30 December 2026)
 
 Everything in the roadmap's "At launch" column works end to end against the Sydney project.
