@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { requireLeader } from "@/lib/auth";
 import { todaySydney } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { AddMember, PeopleList, type PersonRow } from "./people-client";
+import { AddMember, ClearJoinLock, PeopleList, type PersonRow } from "./people-client";
 
 export const metadata: Metadata = { title: "People" };
 
@@ -60,6 +60,7 @@ async function People() {
         <AddMember groups={groups ?? []} today={today} />
       )}
       <PeopleList people={people} />
+      <ClearJoinLock />
     </>
   );
 }

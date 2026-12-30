@@ -1,37 +1,16 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { hashAttemptKey, hashCode, MAX_WRONG_TRIES, normaliseCode, TRY_WINDOW_MINUTES } from "@/lib/codes";
+import { attemptKeys, lockMessage, lockMessageAfterWrong, recordAttempt, triesLeftAfterWrong, wrongTriesSoFar } from "@/lib/attempts";
+import { hashCode, normaliseCode } from "@/lib/codes";
 import { env } from "@/lib/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { firstError, passcodeSchema, usernameSchema } from "@/lib/validation";
-import { LOCKED, NOT_SAVED, USED_OR_EXPIRED, wrongMessage } from "./reset-rules";
+import { NOT_SAVED, USED_OR_EXPIRED, wrongMessage } from "./reset-rules";
 
 export type ResetState = { error?: string; username?: string; code?: string };
-
-// The same 5-wrong-tries-per-device lock as Join (shared join_attempts table, hashed key).
-async function attemptKey() {
-  const h = await headers();
-  const address = h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  return hashAttemptKey(address, env().CODE_PEPPER);
-}
-
-async function wrongTriesSoFar(key: string) {
-  const since = new Date(Date.now() - TRY_WINDOW_MINUTES * 60_000).toISOString();
-  const { count } = await supabaseAdmin()
-    .from("join_attempts")
-    .select("id", { count: "exact", head: true })
-    .eq("key_hash", key)
-    .eq("ok", false)
-    .gte("at", since);
-  return count ?? 0;
-}
-
-async function recordAttempt(key: string, ok: boolean) {
-  await supabaseAdmin().from("join_attempts").insert({ key_hash: key, ok });
-}
 
 /** Sets a new passcode with a one-time reset code from a leader, then signs in. */
 export async function resetPasscode(_prev: ResetState, formData: FormData): Promise<ResetState> {
@@ -39,23 +18,26 @@ export async function resetPasscode(_prev: ResetState, formData: FormData): Prom
   const typedCode = String(formData.get("code") ?? "");
   const keep = { username: typedUser, code: typedCode };
 
-  const key = await attemptKey();
-  const tries = await wrongTriesSoFar(key);
-  if (tries >= MAX_WRONG_TRIES) return { ...keep, error: LOCKED };
+  // The same wrong-tries lock as Join (per device, plus a cap per address): src/lib/attempts.ts.
+  const admin = supabaseAdmin();
+  const keys = attemptKeys(await headers(), await cookies(), env().CODE_PEPPER);
+  const tries = await wrongTriesSoFar(admin, keys);
+  const locked = lockMessage(tries);
+  if (locked) return { ...keep, error: locked };
 
   const passcode = passcodeSchema.safeParse(formData.get("passcode"));
   if (!passcode.success) return { ...keep, error: firstError(passcode.error) };
 
   const wrong = async (): Promise<ResetState> => {
-    await recordAttempt(key, false);
-    return { ...keep, error: wrongMessage(MAX_WRONG_TRIES - tries - 1) };
+    await recordAttempt(admin, keys, false);
+    const left = triesLeftAfterWrong(tries);
+    return { ...keep, error: left > 0 ? wrongMessage(left) : lockMessageAfterWrong(tries) };
   };
 
   const username = usernameSchema.safeParse(typedUser);
   const code = normaliseCode(typedCode);
   if (!username.success || !code) return wrong();
 
-  const admin = supabaseAdmin();
   const codeHash = hashCode(code, env().CODE_PEPPER);
   const { data: peeked, error: peekError } = await admin.rpc("peek_code", { p_code_hash: codeHash });
   if (peekError) return { ...keep, error: "Couldn’t check the code just now. Try again in a minute." };
@@ -76,7 +58,7 @@ export async function resetPasscode(_prev: ResetState, formData: FormData): Prom
 
   const updated = await admin.auth.admin.updateUserById(authUserId, { password: passcode.data });
   if (updated.error) return { ...keep, error: NOT_SAVED };
-  await recordAttempt(key, true);
+  await recordAttempt(admin, keys, true);
 
   const supabase = await supabaseServer();
   const signedIn = await supabase.auth.signInWithPassword({

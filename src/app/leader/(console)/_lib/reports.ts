@@ -1,5 +1,8 @@
 // Pure helpers for the leader Reports and Home screens (no database, no clock).
 
+// Relative path so Vitest (no "@/" alias) can load this file.
+import { todaySydney } from "../../../../lib/dates";
+
 export type TargetType = "post" | "reply" | "prayer";
 export type Reason = "unkind" | "spam" | "worried";
 export type Decision = "restored" | "removed" | "closed" | "passed";
@@ -13,6 +16,10 @@ export type OpenReport = {
   reason: Reason;
   reporter_name: string | null;
   created_at: string;
+  /** Set when the author leader passed it on; it stays open for another leader. */
+  passed_at?: string | null;
+  /** The name of the leader who passed it on (null if their account was deleted). */
+  passer?: string | null;
 };
 
 /** Every open report on one post, reply or prayer request, as one card. */
@@ -28,6 +35,9 @@ export type ReportItem = {
   reasons: string[];
   reporters: string[];
   firstAt: string;
+  /** Who passed it to another leader, or null if nobody has. */
+  passedBy: string | null;
+  passedAt: string | null;
 };
 
 export const REASON_LABEL: Record<Reason, string> = {
@@ -77,6 +87,9 @@ export function groupReports(rows: OpenReport[]): ReportItem[] {
   for (const [key, list] of byTarget) {
     const sorted = [...list].sort((a, b) => a.created_at.localeCompare(b.created_at));
     const first = sorted[0];
+    const passed = sorted
+      .filter((r) => r.passed_at)
+      .sort((a, b) => b.passed_at!.localeCompare(a.passed_at!))[0];
     items.push({
       key,
       targetType: first.target_type,
@@ -89,6 +102,8 @@ export function groupReports(rows: OpenReport[]): ReportItem[] {
       reasons: unique(sorted.map((r) => REASON_LABEL[r.reason])),
       reporters: unique(sorted.map((r) => r.reporter_name ?? "A deleted account")),
       firstAt: first.created_at,
+      passedBy: passed ? (passed.passer ?? "A leader") : null,
+      passedAt: passed?.passed_at ?? null,
     });
   }
 
@@ -100,6 +115,40 @@ export function countReportItems(rows: OpenReport[]): { concerns: number; others
   const items = groupReports(rows);
   const concerns = items.filter((i) => i.concern).length;
   return { concerns, others: items.length - concerns };
+}
+
+/** A report for counting who has reported a lot lately (open or decided). */
+export type RecentReport = {
+  reporter_id: string | null;
+  reporter_name: string | null;
+  reason: Reason;
+  created_at: string;
+};
+
+export type FrequentReporter = { reporterId: string; name: string; count: number };
+
+/** How many hiding reports from one person, since `sinceDay`, earn a warning on Home. */
+export const FREQUENT_REPORTS = 3;
+
+/**
+ * People who have made `min` or more reports that hide something (unkind or spam)
+ * on or after `sinceDay` ("YYYY-MM-DD", Sydney time). One report hides a post at once,
+ * so one person reporting a lot could hide a whole group's posts: leaders should know.
+ * Welfare concerns ("worried") don't hide anything and aren't counted.
+ * Most reports first.
+ */
+export function frequentReporters(rows: RecentReport[], sinceDay: string, min = FREQUENT_REPORTS): FrequentReporter[] {
+  const byPerson = new Map<string, FrequentReporter>();
+  for (const r of rows) {
+    if (r.reason === "worried" || !r.reporter_id) continue;
+    if (todaySydney(new Date(r.created_at)) < sinceDay) continue;
+    const found = byPerson.get(r.reporter_id);
+    if (found) found.count += 1;
+    else byPerson.set(r.reporter_id, { reporterId: r.reporter_id, name: r.reporter_name ?? "Someone", count: 1 });
+  }
+  return [...byPerson.values()]
+    .filter((p) => p.count >= min)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 export function reportTag(item: Pick<ReportItem, "concern" | "count">): string {

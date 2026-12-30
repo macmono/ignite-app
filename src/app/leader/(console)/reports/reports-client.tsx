@@ -5,20 +5,23 @@ import { Icon } from "@/components/icon";
 import { CONCERN_STEPS, type TargetType } from "../_lib/reports";
 import { closeConcern, decideReport, type CloseState } from "./actions";
 
-type Props = { targetType: TargetType; targetId: string; concern: boolean; own: boolean; gone: boolean };
+type Props = { targetType: TargetType; targetId: string; concern: boolean; own: boolean; passed: boolean; gone: boolean };
 
-export function ReportActions({ targetType, targetId, concern, own, gone }: Props) {
-  if (own) return <PassToAnother targetType={targetType} targetId={targetId} />;
+export function ReportActions({ targetType, targetId, concern, own, passed, gone }: Props) {
+  if (own) return <PassToAnother targetType={targetType} targetId={targetId} alreadyPassed={passed} />;
   if (concern) return <CloseConcern targetType={targetType} targetId={targetId} />;
   return <RestoreOrRemove targetType={targetType} targetId={targetId} gone={gone} />;
 }
 
 type Target = { targetType: TargetType; targetId: string };
 
-function PassToAnother({ targetType, targetId }: Target) {
+function PassToAnother({ targetType, targetId, alreadyPassed }: Target & { alreadyPassed: boolean }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [passed, setPassed] = useState(false);
+  const [justPassed, setPassed] = useState(false);
+  // Saved in the database, so it stays passed after a reload; the item stays open
+  // until another leader decides it.
+  const passed = alreadyPassed || justPassed;
   const pass = () =>
     start(async () => {
       setError(null);
@@ -33,7 +36,7 @@ function PassToAnother({ targetType, targetId }: Target) {
         <Icon name="lock" /> This is about your own post, so another leader must review it.
       </p>
       {passed ? (
-        <p className="success row" role="status"><Icon name="check" /> Passed to the other leaders to review.</p>
+        <p className="success row" role="status"><Icon name="check" /> Passed on. Another leader will review it.</p>
       ) : (
         <div className="row">
           <button type="button" className="btn-secondary" disabled={pending} onClick={pass}>

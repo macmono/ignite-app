@@ -18,7 +18,9 @@ async function Content() {
   const [open, decided, groups] = await Promise.all([
     supabase
       .from("reports")
-      .select("target_type, target_id, target_author_id, target_author_name, target_snapshot, reason, reporter_name, created_at")
+      .select(
+        "target_type, target_id, target_author_id, target_author_name, target_snapshot, reason, reporter_name, created_at, passed_at, passed_by_member:members!reports_passed_by_fkey(display_name)",
+      )
       .is("decision", null),
     supabase
       .from("reports")
@@ -30,7 +32,9 @@ async function Content() {
     supabase.from("groups").select("id, name"),
   ]);
 
-  const items = groupReports(open.data ?? []);
+  const items = groupReports(
+    (open.data ?? []).map(({ passed_by_member, ...r }) => ({ ...r, passer: passed_by_member?.display_name ?? null })),
+  );
   const ids = (t: string) => items.filter((i) => i.targetType === t).map((i) => i.targetId);
   const none = { data: [] as never[] };
   const [posts, replies, prayers] = await Promise.all([
@@ -92,11 +96,17 @@ async function Content() {
                   {visible ? "Still visible to the group, so leaders can respond." : "Hidden from members until a leader decides."}
                 </p>
               )}
+              {item.passedBy && item.passedAt && (
+                <p className="m">
+                  Passed to another leader by {item.passedBy} · <time dateTime={item.passedAt}>{whenShort(item.passedAt)}</time>
+                </p>
+              )}
               <ReportActions
                 targetType={item.targetType}
                 targetId={item.targetId}
                 concern={item.concern}
                 own={item.authorId !== null && item.authorId === me.memberId}
+                passed={item.passedBy !== null}
                 gone={!target}
               />
             </article>

@@ -17,7 +17,7 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 ## State of play
 
 - The whole launch version is built and live: Join, Today, SOAP, Group, reporting, Prayer, Me, delete account, passcode reset; leader Home, Plan, Reports, People, Prayer. All screens are listed in the README.
-- Tests: 90 unit (`npm test`), 20 database access-rule (`npm run test:db`), 11 end-to-end flows on a phone-sized browser, passing locally and on the live site.
+- Tests: 114 unit (`npm test`), 26 database access-rule (`npm run test:db`), 11 end-to-end flows on a phone-sized browser, passing locally and on the live site.
 - Bible: **NIV only** (the owner's decision: no fallback translation). Stored passages are refreshed after 14 days and deleted after 30 (API.Bible Terms §11). Every reading reports a FUMS view (`src/components/fums-view.tsx`, Terms §3.3). Citation "Scripture via API.Bible" plus `/copyright`. The free plan allows 5,000 requests a month. If the text can't be fetched, the reading screen says so.
 - The API.Bible key was regenerated on 30 Dec; the old one is revoked. The new one is in `.env.local` and Vercel (Production and Preview).
 - Vercel deploys automatically from GitHub `main`; other branches get preview links on the same database.
@@ -48,7 +48,18 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 - [ ] Approvals and the consent forms in the roadmap countdown, and the privacy summary for parents (mention the anonymous API.Bible reading count).
 - [ ] Optional: a custom domain in Vercel, then update Supabase's Site URL and redirect URLs (currently the vercel.app address).
 
+## Review fixes (30 December 2026, late)
+
+- **Join and reset lock:** counted per device (an `ig_device` cookie, 5 wrong tries) and per address (40), so one room on church wifi isn't locked out by a few typos. The address comes from Vercel's own headers (`src/lib/attempts.ts`). Leaders can press "Clear the Join lock" on People; it's recorded in the action log.
+- **Supabase sign-in limit** raised to 300 per 5 minutes in the dashboard (Authentication → Rate Limits), because every sign-in reaches Supabase from Vercel's servers, so they all share one limit.
+- **Keep-alive:** a daily Vercel Cron calls `/api/keep-alive` (18:00 UTC) so the free database doesn't pause. It needs `CRON_SECRET` in Vercel, which is set for Production. There are still no backups without Supabase Pro.
+- **Content-Security-Policy** in `next.config.ts`. It allows `pkg.api.bible` and `fums.api.bible` for the API.Bible usage report.
+- **API.Bible:** after a failed fetch, that passage isn't tried again for 5 minutes (`src/lib/backoff.ts`; kept in memory on each server).
+- **Reports:** leader Home warns when one person makes 3 or more unkind or spam reports since yesterday. "Passed to another leader" is now saved (`reports.passed_by`, `passed_at`).
+- **Retention:** the nightly job (still to be switched on) also deletes reading days older than 12 months and codes 30 days after they're used or expire.
+- **Lapsed consent:** Group, Prayer and the end of SOAP show "Posting is paused…" up front (`my_consent_current()`), instead of an error after pressing Send.
+- **Phone layout:** the leader menu is five tabs (it overlapped before), People rows stack, and the Plan challenge box has two lines.
+
 ## Known small gaps
 
-- "Pass to another leader" on an own-post report is logged, but not shown as "passed" after a reload.
 - The "From February" features in the roadmap aren't built: campfire bar, earlier weeks, dark mode, reminders, archive search, per-group weekly totals.

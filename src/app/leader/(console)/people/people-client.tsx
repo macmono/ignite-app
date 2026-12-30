@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { addMember, issueCode, type AddMemberState, type IssuedCode } from "./actions";
+import { Icon } from "@/components/icon";
+import styles from "./people.module.css";
+import { addMember, clearJoinLock, issueCode, type AddMemberState, type IssuedCode } from "./actions";
 
 export type Group = { id: string; name: string };
 export type PersonRow = {
@@ -81,6 +83,42 @@ export function AddMember({ groups, today }: { groups: Group[]; today: string })
   );
 }
 
+/** For launch night: a room on one wifi can get locked out of Join by a few typos. */
+export function ClearJoinLock() {
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+
+  const clear = () =>
+    start(async () => {
+      setResult(null);
+      const r = await clearJoinLock();
+      if ("error" in r) setResult({ ok: false, text: r.error });
+      else
+        setResult({
+          ok: true,
+          text: r.cleared === 0 ? "No one was locked out. Nothing to clear." : "Done. Everyone can try their code again.",
+        });
+    });
+
+  return (
+    <div className="card soft">
+      <p className="row"><Icon name="lock" /> <b>Someone can’t join?</b></p>
+      <p className="m">Too many wrong codes lock Join for 15 minutes, on that phone or on the whole wifi. This clears the lock for everyone. It’s recorded in the action log.</p>
+      <div className="row">
+        <button type="button" className="btn-secondary" disabled={pending} onClick={clear}>
+          {pending ? "Clearing…" : "Clear the Join lock"}
+        </button>
+      </div>
+      {result &&
+        (result.ok ? (
+          <p className="success row" role="status"><Icon name="check" /> <span>{result.text}</span></p>
+        ) : (
+          <p className="error" role="alert">{result.text}</p>
+        ))}
+    </div>
+  );
+}
+
 export function PeopleList({ people }: { people: PersonRow[] }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -109,18 +147,22 @@ export function PeopleList({ people }: { people: PersonRow[] }) {
       <p className="m" role="status">Showing {shown.length} of {people.length}. There’s no sorting by reading activity.</p>
       <ul className="list">
         {shown.map((p) => (
-          <li key={p.id} style={{ flexWrap: "wrap" }}>
-            <span className="avatar" aria-hidden="true">{p.name.charAt(0)}</span>
-            <span className="grow">
-              <b>{p.name}</b>
-              <span className="m">{p.group} · {p.age} · consent {p.consent}</span>
+          <li key={p.id} className={styles.row}>
+            <span className={styles.who}>
+              <span className="avatar" aria-hidden="true">{p.name.charAt(0)}</span>
+              <span className="grow">
+                <b>{p.name}</b>
+                <span className="m">{p.group} · {p.age} · consent {p.consent}</span>
+              </span>
             </span>
-            <span className={tag(p.status)}>{p.status}</span>
-            <button type="button" className="btn-link" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
-              {open === p.id ? "Close" : "Codes"}
-            </button>
+            <span className={styles.actions}>
+              <span className={tag(p.status)}>{p.status}</span>
+              <button type="button" className="btn-link" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
+                {open === p.id ? "Close" : "Codes"}
+              </button>
+            </span>
             {open === p.id && (
-              <div className="row" style={{ width: "100%" }}>
+              <div className={`row ${styles.codes}`}>
                 {p.joined ? (
                   <button type="button" className="btn-secondary" disabled={pending} onClick={() => give(p.id, "reset")}>Passcode reset code</button>
                 ) : (

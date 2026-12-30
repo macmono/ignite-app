@@ -2,7 +2,7 @@
 -- Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(26);
 
 -- Fixtures (inserted as the database owner, so RLS doesn't apply here)
 insert into auth.users (id, email) values
@@ -10,6 +10,7 @@ insert into auth.users (id, email) values
   ('a2222222-2222-2222-2222-222222222222', 'youth-b@test.invalid'),
   ('a3333333-3333-3333-3333-333333333333', 'youth-c@test.invalid'),
   ('a4444444-4444-4444-4444-444444444444', 'youth-d@test.invalid'),
+  ('a8888888-8888-8888-8888-888888888888', 'leader-2@test.invalid'),
   ('a9999999-9999-9999-9999-999999999999', 'leader@test.invalid');
 
 insert into public.groups (id, name) values
@@ -21,6 +22,7 @@ insert into public.members (id, auth_user_id, role, first_name, last_initial, gr
   ('c2222222-2222-2222-2222-222222222222', 'a2222222-2222-2222-2222-222222222222', 'youth', 'Grace', 'L', 'b1000000-0000-0000-0000-000000000009', '12-14'),
   ('c3333333-3333-3333-3333-333333333333', 'a3333333-3333-3333-3333-333333333333', 'youth', 'Aiden', 'Q', 'b1000000-0000-0000-0000-000000000010', '15-18'),
   ('c4444444-4444-4444-4444-444444444444', 'a4444444-4444-4444-4444-444444444444', 'youth', 'Mia', 'T', 'b1000000-0000-0000-0000-000000000010', '15-18'),
+  ('c8888888-8888-8888-8888-888888888888', 'a8888888-8888-8888-8888-888888888888', 'leader', 'Priya', 'S', null, null),
   ('c9999999-9999-9999-9999-999999999999', 'a9999999-9999-9999-9999-999999999999', 'leader', 'Josh', 'P', null, null);
 
 insert into public.consents (member_id, received_on) values
@@ -90,6 +92,11 @@ insert into public.reports (target_type, target_id, reason, reporter_id)
 values ('post', 'd1000000-0000-0000-0000-000000000003', 'unkind', 'c1111111-1111-1111-1111-111111111111');
 select is((select count(*)::int from public.reports), 0, 'Youth cannot read reports');
 
+-- Tries to make the report look already passed by a leader (checked below as a leader).
+insert into public.reports (target_type, target_id, reason, reporter_id, passed_by, passed_at)
+values ('post', 'd1000000-0000-0000-0000-000000000003', 'spam', 'c1111111-1111-1111-1111-111111111111',
+        'c9999999-9999-9999-9999-999999999999', now());
+
 -- Youth C (Aiden, lapsed consent)
 reset role;
 select pg_temp.act_as('a3333333-3333-3333-3333-333333333333', 'aal1');
@@ -113,6 +120,30 @@ select is((select count(*)::int from public.posts where hidden_at is not null an
 select throws_ok(
   $$select public.decide_reports('post', 'd1000000-0000-0000-0000-000000000003', 'restored')$$,
   '42501', null, 'A leader cannot decide a report about their own post');
+select is((select count(*)::int from public.reports where target_id = 'd1000000-0000-0000-0000-000000000003' and passed_by is not null), 0,
+  'A new report can''t arrive already passed');
+select lives_ok(
+  $$select public.decide_reports('post', 'd1000000-0000-0000-0000-000000000003', 'passed')$$,
+  'A leader can pass a report about their own post to another leader');
+select is((select count(*)::int from public.reports
+            where target_id = 'd1000000-0000-0000-0000-000000000003' and decision is null
+              and passed_by = 'c9999999-9999-9999-9999-999999999999' and passed_at is not null), 2,
+  'Passing is remembered and the reports stay open');
+select throws_ok(
+  $$select public.decide_reports('post', 'd1000000-0000-0000-0000-000000000003', 'removed')$$,
+  '42501', null, 'After passing, the author leader still cannot decide it');
+
+-- Another leader with two-step verification
+reset role;
+select pg_temp.act_as('a8888888-8888-8888-8888-888888888888', 'aal2');
+set local role authenticated;
+select lives_ok(
+  $$select public.decide_reports('post', 'd1000000-0000-0000-0000-000000000003', 'restored')$$,
+  'Another leader can decide a passed report');
+select is((select count(*)::int from public.reports
+            where target_id = 'd1000000-0000-0000-0000-000000000003' and decision = 'restored'
+              and decided_by = 'c8888888-8888-8888-8888-888888888888'), 2,
+  'The other leader''s decision closes every report on the item');
 
 -- Signed out
 reset role;

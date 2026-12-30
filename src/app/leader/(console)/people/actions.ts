@@ -2,9 +2,11 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { tryWindowStart } from "@/lib/attempts";
 import { requireLeader } from "@/lib/auth";
 import { generateCode, hashCode } from "@/lib/codes";
 import { env } from "@/lib/env";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { addMemberSchema, firstError } from "@/lib/validation";
 
@@ -73,4 +75,34 @@ export async function issueCode(memberId: string, purpose: "join" | "reset"): Pr
   } catch {
     return { error: purpose === "join" ? "They’ve already joined: give a passcode reset code instead." : "They haven’t joined yet: give a join code instead." };
   }
+}
+
+/**
+ * Clears the Join and passcode-reset lock for everyone: deletes the wrong tries
+ * from the last 15 minutes, so a room on one wifi can carry on after typos.
+ * join_attempts has no access rules for signed-in people (it's part of Join),
+ * so this uses the admin client, only after requireLeader(). The action log has
+ * no leader-callable function for this, so the row is written here with the
+ * leader's own id and name, as public.log_action would.
+ */
+export async function clearJoinLock(): Promise<{ cleared: number } | { error: string }> {
+  const leader = await requireLeader();
+  const admin = supabaseAdmin();
+  const { count, error } = await admin
+    .from("join_attempts")
+    .delete({ count: "exact" })
+    .eq("ok", false)
+    .gte("at", tryWindowStart());
+  if (error) return { error: "Couldn’t clear the lock just now. Try again." };
+
+  const cleared = count ?? 0;
+  const { data: me } = await (await supabaseServer()).from("members").select("display_name").eq("id", leader.memberId).single();
+  await admin.from("audit_log").insert({
+    actor_id: leader.memberId,
+    actor_name: me?.display_name ?? leader.name,
+    action: "cleared_the_join_lock",
+    detail: `${cleared} wrong ${cleared === 1 ? "try" : "tries"} removed`,
+  });
+  refresh();
+  return { cleared };
 }

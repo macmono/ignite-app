@@ -611,6 +611,8 @@ export type Database = {
           decision: Database["public"]["Enums"]["report_decision"] | null
           id: string
           note: string | null
+          passed_at: string | null
+          passed_by: string | null
           reason: Database["public"]["Enums"]["report_reason"]
           reporter_id: string | null
           reporter_name: string | null
@@ -629,6 +631,8 @@ export type Database = {
           decision?: Database["public"]["Enums"]["report_decision"] | null
           id?: string
           note?: string | null
+          passed_at?: string | null
+          passed_by?: string | null
           reason: Database["public"]["Enums"]["report_reason"]
           reporter_id?: string | null
           reporter_name?: string | null
@@ -646,6 +650,8 @@ export type Database = {
           decision?: Database["public"]["Enums"]["report_decision"] | null
           id?: string
           note?: string | null
+          passed_at?: string | null
+          passed_by?: string | null
           reason?: Database["public"]["Enums"]["report_reason"]
           reporter_id?: string | null
           reporter_name?: string | null
@@ -660,6 +666,13 @@ export type Database = {
           {
             foreignKeyName: "reports_decided_by_fkey"
             columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_passed_by_fkey"
+            columns: ["passed_by"]
             isOneToOne: false
             referencedRelation: "members"
             referencedColumns: ["id"]
@@ -737,6 +750,7 @@ export type Database = {
         Returns: undefined
       }
       log_plan_change: { Args: { p_detail: string }; Returns: undefined }
+      my_consent_current: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_group_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_member_id: { Args: Record<PropertyKey, never>; Returns: string }
       peek_code: {

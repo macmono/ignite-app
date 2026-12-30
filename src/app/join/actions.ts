@@ -1,8 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { hashAttemptKey, hashCode, MAX_WRONG_TRIES, normaliseCode, TRY_WINDOW_MINUTES } from "@/lib/codes";
+import { attemptKeys, lockMessage, lockMessageAfterWrong, recordAttempt, triesLeftAfterWrong, wrongTriesSoFar } from "@/lib/attempts";
+import { hashCode, normaliseCode } from "@/lib/codes";
 import { env } from "@/lib/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -12,29 +13,12 @@ export type JoinState =
   | { step: "code"; error?: string; code?: string }
   | { step: "confirm"; code: string; name: string; group: string; error?: string; username?: string };
 
-const LOCKED = "Too many tries on this device. Wait 15 minutes, or ask a leader for help.";
 const WRONG = (left: number) =>
   `That code didn’t work. Check it and try again (${left} ${left === 1 ? "try" : "tries"} left).`;
 
-async function attemptKey() {
-  const h = await headers();
-  const address = h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  return hashAttemptKey(address, env().CODE_PEPPER);
-}
-
-async function wrongTriesSoFar(key: string) {
-  const since = new Date(Date.now() - TRY_WINDOW_MINUTES * 60_000).toISOString();
-  const { count } = await supabaseAdmin()
-    .from("join_attempts")
-    .select("id", { count: "exact", head: true })
-    .eq("key_hash", key)
-    .eq("ok", false)
-    .gte("at", since);
-  return count ?? 0;
-}
-
-async function recordAttempt(key: string, ok: boolean) {
-  await supabaseAdmin().from("join_attempts").insert({ key_hash: key, ok });
+/** Hashed device and address keys for the wrong-tries lock (see src/lib/attempts.ts). */
+async function keysForThisRequest() {
+  return attemptKeys(await headers(), await cookies(), env().CODE_PEPPER);
 }
 
 type Peek = { member_id: string; display_name: string; group_name: string | null; purpose: string; state: string };
@@ -55,25 +39,27 @@ export async function joinStep(prev: JoinState, formData: FormData): Promise<Joi
   return prev.step === "confirm" ? finishJoin(prev, formData) : checkCode(prev, formData);
 }
 
-/** Step 1: is this a live join code? Counts wrong tries per device. */
+/** Step 1: is this a live join code? Counts wrong tries per device and per address. */
 async function checkCode(_prev: JoinState, formData: FormData): Promise<JoinState> {
   const typed = String(formData.get("code") ?? "");
-  const key = await attemptKey();
-  const tries = await wrongTriesSoFar(key);
-  if (tries >= MAX_WRONG_TRIES) return { step: "code", error: LOCKED, code: typed };
+  const keys = await keysForThisRequest();
+  const admin = supabaseAdmin();
+  const tries = await wrongTriesSoFar(admin, keys);
+  const locked = lockMessage(tries);
+  if (locked) return { step: "code", error: locked, code: typed };
 
   const code = normaliseCode(typed);
   const found = code ? await peek(code) : null;
 
   if (!code || !found || found.purpose !== "join") {
-    await recordAttempt(key, false);
-    const left = MAX_WRONG_TRIES - tries - 1;
-    return { step: "code", error: left > 0 ? WRONG(left) : LOCKED, code: typed };
+    await recordAttempt(admin, keys, false);
+    const left = triesLeftAfterWrong(tries);
+    return { step: "code", error: left > 0 ? WRONG(left) : lockMessageAfterWrong(tries), code: typed };
   }
   if (found.state === "expired") return { step: "code", error: "This code has expired. Ask a leader for a new one.", code: typed };
   if (found.state === "used") return { step: "code", error: "This code has already been used. Ask a leader if that wasn’t you.", code: typed };
 
-  await recordAttempt(key, true);
+  await recordAttempt(admin, keys, true);
   return { step: "confirm", code, name: found.display_name, group: found.group_name ?? "your group" };
 }
 
@@ -81,11 +67,13 @@ async function checkCode(_prev: JoinState, formData: FormData): Promise<JoinStat
 async function finishJoin(prev: Extract<JoinState, { step: "confirm" }>, formData: FormData): Promise<JoinState> {
   const back = (error: string, username?: string): JoinState => ({ ...prev, error, username });
 
-  const key = await attemptKey();
-  if ((await wrongTriesSoFar(key)) >= MAX_WRONG_TRIES) return { step: "code", error: LOCKED };
+  const keys = await keysForThisRequest();
+  const admin = supabaseAdmin();
+  const locked = lockMessage(await wrongTriesSoFar(admin, keys));
+  if (locked) return { step: "code", error: locked };
   const code = normaliseCode(String(prev.code ?? ""));
   if (!code) {
-    await recordAttempt(key, false);
+    await recordAttempt(admin, keys, false);
     return { step: "code", error: "Enter your code again." };
   }
   prev = { ...prev, code };
@@ -98,11 +86,10 @@ async function finishJoin(prev: Extract<JoinState, { step: "confirm" }>, formDat
   // Check again: the code might have expired or been used since step 1.
   const found = await peek(prev.code);
   if (!found || found.purpose !== "join" || found.state !== "ok") {
-    if (!found) await recordAttempt(key, false);
+    if (!found) await recordAttempt(admin, keys, false);
     return { step: "code", error: "That code can’t be used any more. Ask a leader for a new one." };
   }
 
-  const admin = supabaseAdmin();
   const { data: taken } = await admin.from("members").select("id").eq("username", username.data).maybeSingle();
   if (taken) return back("That username is taken. Try another.", username.data);
 

@@ -5,14 +5,14 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { FumsView } from "@/components/fums-view";
 import { Icon } from "@/components/icon";
 import type { Verse } from "@/lib/bible";
-import { applyStarter, currentStarter, STARTERS, STEPS, togglePick, versesToQuote } from "../soap-helpers";
+import { applyStarter, CONSENT_PAUSED, currentStarter, STARTERS, STEPS, togglePick, versesToQuote } from "../soap-helpers";
 import styles from "../today.module.css";
 import { markRead, sharePost, type ShareState } from "./actions";
 
-type Props = { passageRef: string; verses: Verse[]; fumsToken: string | null; firstName: string; groupName: string };
+type Props = { passageRef: string; verses: Verse[]; fumsToken: string | null; firstName: string; groupName: string; canPost: boolean };
 
 // The verses someone picks stay in this component's state: they are never sent anywhere.
-export function Soap({ passageRef, verses, fumsToken, firstName, groupName }: Props) {
+export function Soap({ passageRef, verses, fumsToken, firstName, groupName, canPost }: Props) {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number[]>([]);
   const [stuck, setStuck] = useState(false);
@@ -43,7 +43,7 @@ export function Soap({ passageRef, verses, fumsToken, firstName, groupName }: Pr
       } else setError(r.error);
     });
 
-  if (finished) return <Done firstName={firstName} groupName={groupName} headingRef={heading} />;
+  if (finished) return <Done firstName={firstName} groupName={groupName} canPost={canPost} headingRef={heading} />;
 
   const s = STEPS[step];
   const quoted = versesToQuote(verses, picked);
@@ -130,7 +130,7 @@ export function Soap({ passageRef, verses, fumsToken, firstName, groupName }: Pr
   );
 }
 
-function Done({ firstName, groupName, headingRef }: { firstName: string; groupName: string; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
+function Done({ firstName, groupName, canPost, headingRef }: { firstName: string; groupName: string; canPost: boolean; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
   const [state, action, pending] = useActionState<ShareState, FormData>(sharePost, {});
   const [text, setText] = useState("");
   const starter = currentStarter(text);
@@ -144,6 +144,12 @@ function Done({ firstName, groupName, headingRef }: { firstName: string; groupNa
         <p className="m">S · O · A · P done. Only today’s date is saved. Your notebook stays yours.</p>
       </div>
 
+      {!canPost ? (
+        <>
+          <p className="card soft" role="status">{CONSENT_PAUSED}</p>
+          <Link href="/today" className="btn-secondary">Back to today</Link>
+        </>
+      ) : (
       <form action={action} className="col" noValidate>
         <p>Want to encourage your group? Pick a starter or write your own.</p>
         <div className="chips" role="group" aria-label="Starters">
@@ -174,6 +180,7 @@ function Done({ firstName, groupName, headingRef }: { firstName: string; groupNa
         <button className="btn-primary" disabled={pending}>{pending ? "Sharing…" : "Share with my group"}</button>
         <Link href="/today" className="btn-secondary">Not today</Link>
       </form>
+      )}
     </>
   );
 }

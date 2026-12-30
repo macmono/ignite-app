@@ -41,6 +41,21 @@ export async function requireYouth(): Promise<Youth> {
 }
 
 /**
+ * Whether the signed-in person may post right now (a signed consent form under 12 months
+ * old). Only for showing a calm notice up front: the database's access rules still decide.
+ */
+export async function canPost(): Promise<boolean> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc("my_consent_current");
+  // If the check fails, show the normal form: the access rules still refuse a lapsed post.
+  return error ? true : data === true;
+}
+
+/** The notice shown instead of posting forms while consent has lapsed. */
+export const POSTING_PAUSED =
+  "Posting is paused until a leader has your parent or carer’s renewed consent form. You can still read, and tap Praying.";
+
+/**
  * The signed-in leader, after two-step verification. Anyone else is sent to sign in.
  * Call this in every leader page AND every leader Server Action: hiding a button
  * doesn't protect data.

@@ -31,7 +31,7 @@ export function hashCode(code: string, pepper: string): string {
   return createHmac("sha256", pepper).update(code).digest("hex");
 }
 
-/** Keyed hash of the caller's network address, for the 5-try lock (no raw IPs stored). */
+/** Keyed hash of the caller's network address, for the per-address try cap (no raw IPs stored). See attempts.ts. */
 export function hashAttemptKey(address: string, pepper: string): string {
   return createHmac("sha256", pepper).update(`attempt:${address}`).digest("hex");
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
-import { requireYouth } from "@/lib/auth";
+import { canPost, requireYouth } from "@/lib/auth";
 import { loadToday } from "../today-data";
 import { Soap } from "./soap";
 
@@ -36,7 +36,8 @@ async function Read() {
     );
   }
 
-  return <Soap passageRef={t.ref} verses={t.verses} fumsToken={t.fumsToken} firstName={me.firstName} groupName={me.groupName} />;
+  const posting = await canPost();
+  return <Soap passageRef={t.ref} verses={t.verses} fumsToken={t.fumsToken} firstName={me.firstName} groupName={me.groupName} canPost={posting} />;
 }
 
 export default function Page() {

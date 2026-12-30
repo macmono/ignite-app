@@ -24,6 +24,7 @@ const WORDS: Record<string, (detail: string | null) => string> = {
   report_passed: (d) => `passed a report${about(d)} to another leader`,
   prayer_approved: (d) => `approved a prayer request from ${name(d, "a member")} for all of Ignite`,
   prayer_kept_to_group: (d) => `kept a prayer request from ${name(d, "a member")} to their group`,
+  cleared_the_join_lock: (d) => (strip(d) ? `cleared the Join lock (${strip(d)})` : "cleared the Join lock"),
   plan_changed: (d) => (strip(d) ? `changed the plan: ${strip(d)}` : "changed the plan"),
 };
 

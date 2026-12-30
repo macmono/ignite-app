@@ -3,7 +3,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
-import { requireYouth } from "@/lib/auth";
+import { canPost, POSTING_PAUSED, requireYouth } from "@/lib/auth";
 import { ago } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
 import { authorLabel, groupReplies, joinNames, prayingLine, thisWeekSince, type Person } from "./feed";
@@ -18,6 +18,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
   const { reported } = await searchParams;
   const supabase = await supabaseServer();
   const since = thisWeekSince();
+  const posting = await canPost();
 
   const [{ data: people }, { data: leaderRows }, { data: posts }] = await Promise.all([
     supabase.from("people").select("id, display_name, role"),
@@ -58,7 +59,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
 
       {reported && <p className="success" role="status">Hidden. A leader will check it.</p>}
 
-      <Composer groupName={me.groupName} />
+      {posting ? <Composer groupName={me.groupName} /> : <p className="card soft" role="status">{POSTING_PAUSED}</p>}
 
       {(posts ?? []).length === 0 ? (
         <div className="card soft">
@@ -111,7 +112,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
               </div>
               <p className="m">{prayingLine(prayers, names, me.memberId)}</p>
 
-              <ReplyForm postId={post.id} authorName={author} />
+              {posting && <ReplyForm postId={post.id} authorName={author} />}
             </article>
           );
         })

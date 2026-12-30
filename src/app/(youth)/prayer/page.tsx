@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HelpBox } from "@/components/help-box";
-import { requireYouth } from "@/lib/auth";
+import { canPost, POSTING_PAUSED, requireYouth } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { AskForm } from "./ask-form";
 import { ChipTabs } from "./chip-tabs";
@@ -44,7 +44,7 @@ async function Content() {
 
   return (
     <>
-      <AskForm groupName={me.groupName} />
+      {(await canPost()) ? <AskForm groupName={me.groupName} /> : <p className="card soft" role="status">{POSTING_PAUSED}</p>}
       <ChipTabs label="Show" options={WALL_FILTERS} panels={panels} />
     </>
   );

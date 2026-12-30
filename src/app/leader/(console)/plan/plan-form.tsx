@@ -60,10 +60,10 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
       <section className="card">
         <h2>Youth night</h2>
         <label htmlFor="challenge">Challenge for the week</label>
-        <input id="challenge" name="challenge" className="field" maxLength={140} defaultValue={value("challenge", challenge)} {...errorProps("challenge")} />
+        <textarea id="challenge" name="challenge" className="field" rows={2} maxLength={140} defaultValue={value("challenge", challenge)} {...errorProps("challenge")} />
         {errors.challenge && <p id="challenge-error" className="error" role="alert">{errors.challenge}</p>}
         <label htmlFor="talk">Talk in one line</label>
-        <textarea id="talk" name="talk" className="field" rows={2} maxLength={240} defaultValue={value("talk", talk)} {...errorProps("talk")} />
+        <textarea id="talk" name="talk" className="field" rows={3} maxLength={240} defaultValue={value("talk", talk)} {...errorProps("talk")} />
         {errors.talk && <p id="talk-error" className="error" role="alert">{errors.talk}</p>}
         <p className="m">Shown on the youth Today screen.</p>
       </section>

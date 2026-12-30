@@ -3,11 +3,13 @@ import { describeAction, describeActor } from "./action-log";
 import {
   countConsentDue,
   countReportItems,
+  frequentReporters,
   groupDecided,
   groupReports,
   monthsBefore,
   reportTag,
   type OpenReport,
+  type RecentReport,
 } from "./reports";
 
 const r = (over: Partial<OpenReport>): OpenReport => ({
@@ -66,6 +68,85 @@ describe("groupReports", () => {
         r({ target_id: "c", reason: "spam" }),
       ]),
     ).toEqual({ concerns: 1, others: 2 });
+  });
+});
+
+describe("passed to another leader", () => {
+  it("shows who passed it and keeps it open", () => {
+    const [item] = groupReports([
+      r({ passed_at: "2026-12-30T04:00:00Z", passer: "Josh M." }),
+      r({ created_at: "2026-12-30T05:00:00Z" }), // a newer report, not passed yet
+    ]);
+    expect(item.passedBy).toBe("Josh M.");
+    expect(item.passedAt).toBe("2026-12-30T04:00:00Z");
+    expect(item.count).toBe(2);
+  });
+
+  it("uses the latest pass and copes with a deleted leader", () => {
+    const [item] = groupReports([
+      r({ passed_at: "2026-12-30T04:00:00Z", passer: "Josh M." }),
+      r({ passed_at: "2026-12-30T06:00:00Z", passer: null }),
+    ]);
+    expect(item.passedBy).toBe("A leader");
+    expect(item.passedAt).toBe("2026-12-30T06:00:00Z");
+  });
+
+  it("is empty when nobody has passed it", () => {
+    const [item] = groupReports([r({})]);
+    expect(item.passedBy).toBeNull();
+    expect(item.passedAt).toBeNull();
+  });
+});
+
+describe("frequentReporters", () => {
+  const rep = (over: Partial<RecentReport>): RecentReport => ({
+    reporter_id: "liam",
+    reporter_name: "Liam K.",
+    reason: "unkind",
+    created_at: "2026-12-30T01:00:00Z", // 30 Dec, 12 pm in Sydney
+    ...over,
+  });
+
+  it("names someone with 3 or more hiding reports since the given day", () => {
+    const out = frequentReporters(
+      [
+        rep({}),
+        rep({ reason: "spam" }),
+        rep({ created_at: "2026-12-28T14:00:00Z" }), // 29 Dec, 1 am in Sydney
+        rep({ reporter_id: "grace", reporter_name: "Grace W." }),
+        rep({ reporter_id: "grace", reporter_name: "Grace W." }),
+      ],
+      "2026-12-29",
+    );
+    expect(out).toEqual([{ reporterId: "liam", name: "Liam K.", count: 3 }]);
+  });
+
+  it("doesn't count welfare concerns, older reports or deleted accounts", () => {
+    const out = frequentReporters(
+      [
+        rep({}),
+        rep({}),
+        rep({ reason: "worried" }),
+        rep({ created_at: "2026-12-28T12:59:00Z" }), // 28 Dec, 11:59 pm in Sydney
+        rep({ reporter_id: null }),
+        rep({ reporter_id: null }),
+        rep({ reporter_id: null }),
+      ],
+      "2026-12-29",
+    );
+    expect(out).toEqual([]);
+  });
+
+  it("counts by person, not name, and puts the most reports first", () => {
+    const many = (id: string, name: string | null, n: number) => Array.from({ length: n }, () => rep({ reporter_id: id, reporter_name: name }));
+    const out = frequentReporters(
+      [...many("sam1", "Sam T.", 2), ...many("sam2", "Sam T.", 2), ...many("aiden", "Aiden R.", 3), ...many("mia", null, 5)],
+      "2026-12-29",
+    );
+    expect(out).toEqual([
+      { reporterId: "mia", name: "Someone", count: 5 },
+      { reporterId: "aiden", name: "Aiden R.", count: 3 },
+    ]);
   });
 });
 

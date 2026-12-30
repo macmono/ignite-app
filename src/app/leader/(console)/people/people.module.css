@@ -1,0 +1,40 @@
+/* A member row: avatar + name/details, then status tag + Codes. On a phone the
+   tag and Codes drop to their own line so the name isn't squeezed. */
+.row {
+  flex-wrap: wrap;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.who b {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.codes {
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  .who {
+    flex-basis: 100%;
+  }
+
+  .actions {
+    width: 100%;
+    padding-left: 52px; /* line up under the name: 40px avatar + 12px gap */
+    justify-content: space-between;
+  }
+}

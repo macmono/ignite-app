@@ -48,7 +48,7 @@ export default function Page() {
       <div className="card">
         <h2 className="row"><Icon name="shield" /> What we keep</h2>
         <p>Your first name and last initial, age group, fellowship group, the days you read, and anything you post.</p>
-        <p className="m">Not your notebook, surname, birthday, school, photos or location. Prayer requests are archived after 30 days. Posts and prayer requests are deleted after 12 months.</p>
+        <p className="m">Not your notebook, surname, birthday, school, photos or location. Prayer requests are archived after 30 days. Posts, prayer requests and reading days are deleted after 12 months.</p>
         <p className="m">When you read, the app tells API.Bible (which supplies the NIV text) that the passage was shown, as the Bible publisher requires. It sends a random number for your device, never your name or account.</p>
       </div>
       <HelpBox />

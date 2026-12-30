@@ -32,7 +32,10 @@ function friendly(message: string | undefined): string {
   return "Couldn’t save that. Try again.";
 }
 
-/** Restore, remove, or pass to another leader (own post). Decides every open report on the item. */
+/**
+ * Restore or remove: decides every open report on the item. Pass to another leader
+ * (own post): records who passed it and keeps the item open for another leader.
+ */
 export async function decideReport(input: { targetType: string; targetId: string; decision: string }): Promise<DecideResult> {
   await requireLeader();
   const parsed = decideSchema.safeParse(input);
