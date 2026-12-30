@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Icon } from "@/components/icon";
+import { requireYouth } from "@/lib/auth";
+import { loadToday } from "../today-data";
+import { Soap } from "./soap";
+
+export const metadata: Metadata = { title: "Read" };
+
+async function Read() {
+  const me = await requireYouth();
+  const t = await loadToday(me.memberId);
+
+  if (!t.ref || t.verses.length === 0) {
+    return (
+      <>
+        <Link href="/today" className="btn-link row"><Icon name="back" /> Back to today</Link>
+        <section className="card soft">
+          <h1>Catch-up day</h1>
+          <p>No new passage today. Catch up on one you missed, or rest.</p>
+        </section>
+      </>
+    );
+  }
+
+  return <Soap passageRef={t.ref} verses={t.verses} firstName={me.firstName} groupName={me.groupName} />;
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<p className="m">Loading…</p>}>
+      <Read />
+    </Suspense>
+  );
+}
