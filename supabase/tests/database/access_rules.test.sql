@@ -2,7 +2,7 @@
 -- Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(20);
 
 -- Fixtures (inserted as the database owner, so RLS doesn't apply here)
 insert into auth.users (id, email) values
@@ -35,6 +35,11 @@ insert into public.posts (id, group_id, author_id, body) values
   ('d1000000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000010', 'c9999999-9999-9999-9999-999999999999', 'Leader post in Year 10'),
   ('d1000000-0000-0000-0000-000000000004', 'b1000000-0000-0000-0000-000000000010', 'c4444444-4444-4444-4444-444444444444', 'Feeling low lately');
 
+insert into public.prayer_requests (id, author_id, group_id, audience, body) values
+  ('f1000000-0000-0000-0000-000000000001', 'c1111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0000-000000000010', 'all', 'Waiting for a leader'),
+  ('f1000000-0000-0000-0000-000000000002', 'c1111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0000-000000000010', 'all', 'Archived before approval');
+update public.prayer_requests set status = 'archived' where id = 'f1000000-0000-0000-0000-000000000002';
+
 insert into public.join_codes (member_id, code_hash, purpose, expires_at)
 values ('c3333333-3333-3333-3333-333333333333', 'test-hash', 'reset', now() + interval '1 day');
 
@@ -63,6 +68,13 @@ select is((select count(*)::int from public.people where group_id is not null), 
   'Youth sees names in their own group only (Sam, Aiden, Mia; not Grace in Year 9)');
 select throws_ok($$select public.consent_current('c2222222-2222-2222-2222-222222222222')$$, '42883', null,
   'Nobody can ask about another member''s consent from outside');
+
+select throws_ok(
+  $$update public.prayer_requests set status = 'answered' where id = 'f1000000-0000-0000-0000-000000000001'$$,
+  '42501', null, 'A request for all of Ignite can''t skip the leader check');
+update public.prayer_requests set status = 'active' where id = 'f1000000-0000-0000-0000-000000000002';
+select is((select status::text from public.prayer_requests where id = 'f1000000-0000-0000-0000-000000000002'), 'waiting',
+  'Putting an archived all-Ignite request back sends it to a leader again');
 
 insert into public.reports (target_type, target_id, reason, reporter_id)
 values ('post', 'd1000000-0000-0000-0000-000000000001', 'spam', 'c1111111-1111-1111-1111-111111111111');
@@ -97,7 +109,7 @@ select is((select count(*)::int from public.reports), 0, 'Leader without two-ste
 reset role;
 select pg_temp.act_as('a9999999-9999-9999-9999-999999999999', 'aal2');
 set local role authenticated;
-select is((select count(*)::int from public.posts where hidden_at is not null), 2, 'Leader sees hidden posts');
+select is((select count(*)::int from public.posts where hidden_at is not null and id::text like 'd1000000-%'), 2, 'Leader sees hidden posts');
 select throws_ok(
   $$select public.decide_reports('post', 'd1000000-0000-0000-0000-000000000003', 'restored')$$,
   '42501', null, 'A leader cannot decide a report about their own post');
