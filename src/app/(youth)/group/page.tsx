@@ -8,7 +8,7 @@ import { InfoTip } from "@/components/info-tip";
 import { canPost, POSTING_PAUSED, requireYouth } from "@/lib/auth";
 import { ago, dayHeading, isIsoDate, todaySydney, weekdayName, weekDays, weekStart } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { authorLabel, groupReplies, isLeaderRole, joinNames, prayingLine, type Person } from "./feed";
+import { authorLabel, daysWithReflections, groupReplies, isLeaderRole, joinNames, prayingLine, type Person } from "./feed";
 import { DeleteButton, PrayingButton, ReplyForm } from "./group-client";
 import styles from "./share.module.css";
 
@@ -28,7 +28,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
   const day = isIsoDate(dayParam) && days.includes(dayParam) ? dayParam : today;
   const readHref = day === today ? "/today/read" : `/today/read?day=${day}`;
 
-  const [{ data: people }, { data: leaderRows }, { data: posts }, { data: plan }, { data: readRow }] = await Promise.all([
+  const [{ data: people }, { data: leaderRows }, { data: posts }, { data: plan }, { data: readRow }, { data: othersRows }] = await Promise.all([
     supabase.from("people").select("id, display_name, role, avatar"),
     supabase.from("group_leaders").select("member_id").eq("group_id", me.groupId),
     supabase
@@ -40,7 +40,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
       .order("created_at", { ascending: true }),
     supabase.from("reading_plan").select("passage_ref, question").eq("day", day).maybeSingle(),
     supabase.from("reading_days").select("day").eq("member_id", me.memberId).eq("day", day).maybeSingle(),
+    // Which days have reflections from others (a dot on the day picker; never a count).
+    supabase.from("posts").select("day").eq("group_id", me.groupId).is("hidden_at", null).neq("author_id", me.memberId).in("day", days),
   ]);
+  const daysWithOthers = daysWithReflections(othersRows);
   const iRead = !!readRow;
   const iShared = (posts ?? []).some((p) => p.author_id === me.memberId);
 
@@ -80,6 +83,12 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
             aria-current={d === day ? "page" : undefined}
           >
             {d === today ? "Today" : weekdayName(d).slice(0, 3)}
+            {daysWithOthers.has(d) && (
+              <>
+                <span className={styles.dot} aria-hidden="true" />
+                <span className="sr-only">, has reflections</span>
+              </>
+            )}
           </Link>
         ))}
       </nav>
@@ -97,8 +106,13 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
               <p className="m">You’ve read this. Reflections are shared at the end of the reading: <Link href={readHref}>go through it again</Link> to share one.</p>
             ) : null}
           </>
-        ) : (
+        ) : day === today ? (
           <h2 id="day-reading">No reading set (catch-up day)</h2>
+        ) : (
+          <>
+            <h2 id="day-reading">Catch-up day</h2>
+            <p className="m">No reading was set for this day. A good time to catch up on one you missed.</p>
+          </>
         )}
       </section>
 

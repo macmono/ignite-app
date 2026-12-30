@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorLabel, groupReplies, joinNames, prayingLine, sydneyMidnight, thisWeekSince } from "./feed";
+import { authorLabel, daysWithReflections, groupReplies, joinNames, prayingLine, sydneyMidnight, thisWeekSince } from "./feed";
 
 describe("week boundary", () => {
   it("is Monday midnight Sydney in daylight saving (UTC+11)", () => {
@@ -64,5 +64,15 @@ describe("authorLabel and joinNames", () => {
     expect(joinNames(["A"])).toBe("A");
     expect(joinNames(["A", "B"])).toBe("A and B");
     expect(joinNames(["A", "B", "C"])).toBe("A, B and C");
+  });
+});
+
+describe("daysWithReflections", () => {
+  it("collects each day once, ignoring empty rows", () => {
+    const days = daysWithReflections([{ day: "2026-12-28" }, { day: "2026-12-28" }, { day: "2026-12-30" }, { day: null }]);
+    expect([...days].sort()).toEqual(["2026-12-28", "2026-12-30"]);
+  });
+  it("handles no data", () => {
+    expect(daysWithReflections(null).size).toBe(0);
   });
 });

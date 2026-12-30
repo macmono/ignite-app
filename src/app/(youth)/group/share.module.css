@@ -1,9 +1,15 @@
 /* Day picker: this week, Monday up to today. */
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .day {
-  min-height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--edge);
+  position: relative; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--edge);
   border-radius: 12px; background: var(--surface); font-weight: 700; font-size: 13px; text-decoration: none; color: inherit;
 }
 .day[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+/* Presence marker only (reflections from others on that day): never a number. */
+.dot {
+  position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 1px var(--ink);
+}
+.day[aria-current="page"] .dot { box-shadow: 0 0 0 1px var(--bg); }
 /* The day's reading, above the reflections. */
 .reading { border: 2px solid var(--ink); background: var(--soft); }

@@ -73,6 +73,11 @@ export function prayingLine(memberIds: string[], names: Map<string, string>, meI
   return all.length ? `Praying: ${all.join(", ")}` : "Be the first to pray";
 }
 
+/** The days that have a reflection (a row from the query), as a set. A presence marker only: never counted. */
+export function daysWithReflections(rows: { day: string | null }[] | null | undefined): Set<string> {
+  return new Set((rows ?? []).map((r) => r.day).filter((d): d is string => !!d));
+}
+
 /** "Josh P.", "Josh P. and Priya S.", "A, B and C" */
 export function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join("");
