@@ -9,7 +9,7 @@ Design, prototype and roadmap live in the project folder on OneDrive (`Desktop\C
 
 ## Live site
 
-**https://ignite-seven-psi.vercel.app** — Vercel Hobby (free), Sydney region (`vercel.json`), database on Supabase in Sydney. All 10 end-to-end flows pass against it.
+**https://ignite-seven-psi.vercel.app** — Vercel Hobby (free), Sydney region (`vercel.json`), database on Supabase in Sydney. The end-to-end flows passed against it on 30 December. The 31 December work is on the branch `user-testing-fixes` until it's merged.
 
 Code: **https://github.com/macmono/ignite-app** (private). Vercel deploys from it automatically:
 
@@ -20,37 +20,47 @@ From this laptop, pushes use a fine-grained GitHub access token (Contents: read 
 
 Settings live in Vercel (Project → Settings → Environment Variables) for Production and Preview: the same five as `.env.local`. Keep `CODE_PEPPER` identical everywhere, or codes issued in one place won't work in another.
 
-## What's built (launch version, 30 December 2026)
+## What's built (as at 31 December 2026)
 
 Everything in the roadmap's "At launch" column works end to end against the Sydney project.
 
 | For | Screen | What it does |
 |-----|--------|--------------|
-| Youth | `/join`, `/sign-in`, `/reset`, `/welcome` | Join with a one-time code (5-try lock), sign in, reset a passcode with a leader's code, home-screen tip |
-| Youth | `/today`, `/today/read` | Today's passage (NIV, via API.Bible), My week (3 of 7, no streaks), youth-night challenge; SOAP in four steps; only the date is saved; share to your group |
-| Youth | `/group`, `/group/report` | This week's posts in your group, replies, "Praying" names (never counts), report (unkind/spam hide at once; "worried" stays up and alerts leaders) |
-| Youth | `/prayer` | Ask for prayer: my group, leaders only, or all of Ignite (leader checks first); Praying names; answered/archive; "Need help?" |
+| Youth | `/join`, `/sign-in`, `/reset` | Join with a one-time code (5-try lock), sign in (Show/Hide passcode), reset a passcode with a leader's code |
+| Youth | `/welcome` | Three-step intro: What is Ignite?, What's SOAP?, Get ready checklist (with the home-screen tip) |
+| Youth | `/today`, `/today/read` | Today's passage (NIV, via API.Bible), My week (3 of 7, no streaks), youth-night challenge; SOAP in four steps; only the date is saved |
+| Youth | `/today/read?day=` | Catch-up: open an earlier day this week (Monday to yesterday) from My week; finishing marks that day |
+| Youth | `/group` (called "Share") | One day at a time: day buttons from Monday to today, with a small dot when others in your group shared that day. Shows the reading, then the group's reflections and replies. Reflections come only from the end of SOAP. "Praying" names (never counts) |
+| Youth | `/group/report` | Report a post (unkind/spam hide at once; "worried" stays up and alerts leaders) |
+| Youth | `/prayer` | A wall of sticky notes. Ask for prayer: my group, leaders only, or all of Ignite (leader checks first); Praying names; answered/archive; "Need help?" |
+| Youth | `/campfire` | This week's fire for each group and for all of Ignite. A fire size only, never counts or names |
 | Youth | `/me`, `/me/history`, `/me/delete` | Reading days, history of reading/posts/prayers, what we keep, sign out, delete account and data |
+| Youth | `/me/avatar` | Pick an animal avatar (10 drawings, no uploads). Shown on Me, Share and Prayer |
 | Leaders | `/leader/sign-in`, `/leader/two-step` | Passcode + authenticator app (two-step verification required for any leader access) |
-| Leaders | `/leader` | Needs attention: urgent concerns, reports, prayer checks, consent due, expired codes; action log |
-| Leaders | `/leader/plan` | This week and the next three. Set each day's passage (NIV fetched from API.Bible and stored for up to 30 days, as its terms allow), challenge and talk line |
+| Leaders | `/leader` | Needs attention: urgent concerns, reports, prayer checks, consent due, expired codes; latest log entries; Campfire row |
+| Leaders | `/leader/log` | The full action log: search, filter by category, pages |
+| Leaders | `/leader/plan` | This week and the next three. Set each day's passage (NIV fetched from API.Bible and stored for up to 30 days, as its terms allow), challenge, talk line and an optional question. A compact "Loaded: …" line confirms the passage |
 | Leaders | `/leader/reports` | Reports grouped per item; restore/remove; welfare concerns need steps and a note; own posts locked |
-| Leaders | `/leader/people` | Add a member after consent, join codes, passcode reset codes |
+| Leaders | `/leader/people` | Add a member after consent, join codes, passcode reset codes, clear the Join lock |
+| Leaders | `/leader/groups` | Create, rename and reorder groups, set group leaders, move youth, retire or restore groups |
 | Leaders | `/leader/prayer` | Tabs: To check (approve all-of-Ignite requests), Leaders only (reply), Groups, All Ignite |
+| Leaders | `/leader/campfire` | The same weekly fires, for leaders |
 | Group leaders | youth screens | The youth app in their own group, plus "Leaders only" on Prayer with replies; email + passcode + authenticator |
 | Everyone | `/manifest.webmanifest` | Installable to the home screen (flame icon) |
 
-Built earlier than planned: all-of-Ignite prayer requests with leader approval (the roadmap had them for February).
+Instructions are kept short: an "About this" button with an (i) opens a small pop-up on most leader screens, Campfire, Prayer and Share.
 
-Not built (From February in the roadmap): group campfire bar, earlier weeks, dark mode, daily reminder, archive search, weekly per-group totals, the nightly 30-day archive schedule (the function exists; switch it on in pg_cron), offline reading.
+Built earlier than planned: all-of-Ignite prayer requests with leader approval, and the Campfire (the roadmap had both for February).
+
+Not built (From February in the roadmap): earlier weeks beyond this week's catch-up, leader "view as youth", editing posts, dark mode, daily reminder, archive search, weekly per-group totals, the nightly 30-day archive schedule (the function exists; switch it on in pg_cron), offline reading.
 
 ## Tests
 
-| Command | What | Result on 30 Dec |
-|---------|------|------------------|
-| `npm test` | 179 unit tests (codes, join lock, Bible backoff, validation, dates, Bible references, feeds, reports, prayer rules) | pass |
-| `npm run test:db` | 59 database access-rule tests against the linked project, rolled back | pass |
-| `npm run demo:seed` then `npm run build` then `npm run e2e` then `npm run demo:clean` | 10 end-to-end flows on a phone-sized browser (join, SOAP, share, praying, report and restore, welfare concern, all-of-Ignite prayer, Me, 375 px layout, delete account, install) | pass |
+| Command | What | Count |
+|---------|------|-------|
+| `npm test` | 185 unit tests (codes, join lock, Bible backoff, validation, dates, Bible references, feeds, reports, prayer rules) | 185 |
+| `npm run test:db` | 77 database access-rule tests against the linked project, rolled back | 77 |
+| `npm run demo:seed` then `npm run build` then `npm run e2e` then `npm run demo:clean` | 12 end-to-end flows on a phone-sized browser (join, SOAP, share, praying, report and restore, welfare concern, all-of-Ignite prayer, Me, 375 px layout, delete account, install) | 12 |
 
 **`npm run verify`** runs all of the above in order (types, lint, unit, database, build, end-to-end) and stops at the first failure. Add `-- --screens` for phone screenshots of every main screen (`npm run screens`, saved to `test-results/screens/`). The end-to-end tests use port 3100 and screenshots use 3200.
 

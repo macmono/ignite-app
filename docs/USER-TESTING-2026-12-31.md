@@ -42,17 +42,35 @@
 - **Scripture context:** the day's verses only, plus "Read all of John 15 for context" (Bible Gateway, NIV, new tab). It uses none of the API.Bible quota.
 - **Text boxes:** a counter ("120 / 500") on every text box. Boxes grow and wrap, and reply boxes are no longer one-line inputs.
 
+## Built 31 Dec (overnight)
+
+One commit each, all on `user-testing-fixes`. The final list, including small screenshot fixes and the tidy-up, is in `docs/OVERNIGHT-REPORT.md`.
+
+| Feedback | Commit | Change |
+|---|---|---|
+| Prayer wall as sticky notes | `9f54cc8` | Each request on `/prayer` is a note in one of four warm tints (picked from the request id, all readable against the ink), with a slight tilt (none if the phone asks for reduced motion) and a strip of tape. The author's animal avatar and name sit at the top, the name in a handwriting font (Patrick Hand) and the body in the normal font, so long text stays easy to read. One column on phones, two from 760 px. Every function is kept. |
+| Too much instruction text | `d99b878` | New "About this" button with an (i) that opens a short pop-up (Escape or tapping outside closes it; 44 px target). Used on leader Home, People, Groups, Reports, leader Prayer, Plan, Campfire (leader and youth), youth Prayer and Share. Who can see a post, the paused-posting notices, "Need help?" and the NIV notice stay on the page. |
+| Leader Home: Campfire button too big | `4b4d680` | Campfire is a quiet full-width row: flame, "Campfire", a hint and a chevron. |
+| Plan: remove the first-verse preview | `01f4fe6` | Kept, but small: one line with a tick, "Loaded:", the first 8 words and NIV. Errors look the same as before. |
+| Share: see who has shared, and earlier days with no reading | `a8b4450` | A small dot (no number) on a day button when others in your group shared a reflection that day. Earlier days with no reading say "Catch-up day". |
+
 ## Still open
 
-1. **Share feed scope:** done (see above).
-2. **Prayer wall as sticky notes** (before launch if wanted). Warm coloured tiles with the avatar. A handwriting font only for headings or names, because handwriting is hard to read for long text.
-3. **Plan first-verse preview.** The tester asked to remove it. It's the only sign that the passage loaded correctly. Keep it but make it smaller?
-4. **Leader "view as youth"** (February). Group leaders now cover most of this. Full leaders could get a read-only view.
-5. **Editing posts** (February). Safety: what a young person saw must not be lost. If allowed: edits only before anyone replies or reports, "(edited)" shown, earlier text kept for leaders.
-6. **Character counter on text boxes** (quick). Limits already exist: post 500, reply 300, prayer 400.
-7. **History links back to the reading:** left out for now (owner, 31 Dec).
+Done:
+
+- **Share feed scope:** done (see above).
+- **Prayer wall as sticky notes:** done.
+- **Plan first-verse preview:** done, now one compact line.
+- **Instruction text:** done, moved into (i) pop-ups.
+- **Character counter on text boxes:** done. Every text box has one. Limits: post 500, reply 300, prayer 400.
+
+Still open:
+
+1. **Leader "view as youth"** (February). Group leaders now cover most of this. Full leaders could get a read-only view.
+2. **Editing posts** (February). Safety: what a young person saw must not be lost. If allowed: edits only before anyone replies or reports, "(edited)" shown, earlier text kept for leaders.
+3. **History links back to the reading:** left out for now (owner's call, 31 Dec).
 
 ## Already true (the tester missed it)
 
-- "Leaders only" wording exists ("Seen by all youth leaders, never just one…"), but only under the chips. It could move into an (i) pop-up.
+- "Leaders only" wording exists ("Seen by all youth leaders, never just one…"), but only under the chips. (The "Who can see it?" pop-up on youth Prayer now covers this.)
 - Answered requests could already be put back and archived from My history.

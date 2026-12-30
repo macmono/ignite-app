@@ -1,6 +1,8 @@
-# Hand-over: Ignite youth app (30 December 2026, evening)
+# Hand-over: Ignite youth app (state as at 31 December 2026, late evening)
 
-Read this first in a new session, then `README.md` (what's built, how to deploy and test) and `docs/BUILD-NOTES.md` (rules and conventions). Launch target: **Tuesday 19 January 2027, to all of Ignite**.
+Read this first in a new session, then `README.md` (what's built, how to deploy and test), `docs/PILOT-READINESS.md` (the launch checklist) and `docs/BUILD-NOTES.md` (rules and conventions). Launch target: **Tuesday 19 January 2027, to all of Ignite**.
+
+The latest work is on the branch `user-testing-fixes`, not yet merged to `main`. The migrations it needs are already live, so the code can go live as soon as it's merged.
 
 ## Where everything is
 
@@ -16,8 +18,8 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 
 ## State of play
 
-- The whole launch version is built and live: Join, Today, SOAP, Group, reporting, Prayer, Me, delete account, passcode reset; leader Home, Plan, Reports, People, Prayer. All screens are listed in the README.
-- Tests: 114 unit (`npm test`), 26 database access-rule (`npm run test:db`), 11 end-to-end flows on a phone-sized browser, passing locally and on the live site.
+- The whole launch version is built: Join, Today, SOAP, Share, reporting, Prayer, Me, delete account, passcode reset, intro, animal avatars, Campfire; leader Home, Plan, Reports, People, Groups, Prayer, Log, Campfire; group leaders. All screens are listed in the README. The live site (`main`) still runs the 30 December code until `user-testing-fixes` is merged.
+- Tests: 185 unit (`npm test`, vitest), 77 database access-rule (`npm run test:db`), 12 end-to-end flows on a phone-sized browser (`e2e/launch-flows.spec.ts`).
 - Bible: **NIV only** (the owner's decision: no fallback translation). Stored passages are refreshed after 14 days and deleted after 30 (API.Bible Terms §11). Every reading reports a FUMS view (`src/components/fums-view.tsx`, Terms §3.3). Citation "Scripture via API.Bible" plus `/copyright`. The free plan allows 5,000 requests a month. If the text can't be fetched, the reading screen says so.
 - The API.Bible key was regenerated on 30 Dec; the old one is revoked. The new one is in `.env.local` and Vercel (Production and Preview).
 - Vercel deploys automatically from GitHub `main`; other branches get preview links on the same database.
@@ -25,7 +27,39 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 ## Data in the live database now
 
 - **Demo data is still there, at the owner's request**: DemoSam, DemoLiam, DemoAiden (consent lapsed), DemoGrace, and a demo leader, plus sample posts and prayers. Logins are in `.demo-secrets.json` (git-ignored). **Run `npm run demo:clean` before any real young person joins.**
+- **Not demo, but test data: "Lisa L." in Senior girls**, with a prayer request such as "Parents fighting". `npm run demo:clean` won't remove it. **Delete it by hand before launch**, along with running `npm run demo:clean`.
 - Real: the owner's leader account (Jay Y., `jayyu1@hotmail.com`, authenticator set up); the 7 groups of 2026; this week's reading plan (week of 28 Dec).
+
+## Migrations applied to the live database on 31 December
+
+- `20270101000000`: the `group_leader` role.
+- `20270101000100`: group leaders and avatars (the `avatar` column, checked against the list of 10 animals).
+- `20270101000200`: each post remembers its reading day.
+
+Nothing is waiting to be applied. Migrations must always go live *before* the code that reads them.
+
+## Group leaders (decided 31 December)
+
+A `group_leader` is an adult who helps in one fellowship group. They can:
+
+- use the youth app in their own group;
+- see every "Leaders only" prayer request and reply to it;
+- reply in their own group;
+- sign in with email, passcode and an authenticator app.
+
+They aren't counted in the Campfire, have no console, and see no reports. Full leaders (`role = 'leader'`) stay the admins.
+
+**To add one** (README step 8): invite them in Supabase (Authentication → Users → Invite user); insert into `members` with `role = 'group_leader'` and their `group_id`; then name them as that group's leader on `/leader/groups`, so youth see "Leaders: …".
+
+## Built on 31 December, overnight (branch `user-testing-fixes`)
+
+One commit each. The final list is in `docs/OVERNIGHT-REPORT.md`; the feedback they answer is in `docs/USER-TESTING-2026-12-31.md`.
+
+- `9f54cc8` Prayer wall as sticky notes.
+- `d99b878` Instructions cut down to (i) pop-ups (`src/components/info-tip.tsx`).
+- `4b4d680` Leader Home: Campfire as a quiet row.
+- `01f4fe6` Plan: first verse as one compact "Loaded" line.
+- `a8b4450` Share: a dot on days with reflections, calm catch-up days.
 
 ## This laptop: things that will trip you up
 
@@ -40,6 +74,8 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 
 ## Waiting on the owner or the church
 
+The main list is `docs/PILOT-READINESS.md`. In short:
+
 - [ ] The other six 2027 leaders: Linda Y., Monique, Linda C., Jeremy, Jack, Joseph. Needed: their emails, and last initials for Monique, Jeremy, Jack and Joseph. Each account is created in Supabase (Add user, auto-confirm), then marked as a leader via SQL. See the README.
 - [ ] Real names for the two "Middle girls" groups, and 2027 group changes. Confirm whether Senior high school boys is Years 10–11.
 - [ ] Replace the placeholder `YOUTH_EMAIL_DOMAIN` (`youth.ignite.invalid`) before real youth join: a subdomain the church controls, with no mail server.
@@ -47,6 +83,8 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 - [ ] Switch on the nightly retention job with pg_cron before 18 Feb (`select cron.schedule('ignite-retention', '0 16 * * *', 'select public.run_retention()');`). It also removes Bible text older than 30 days.
 - [ ] Approvals and the consent forms in the roadmap countdown, and the privacy summary for parents (mention the anonymous API.Bible reading count).
 - [ ] Optional: a custom domain in Vercel, then update Supabase's Site URL and redirect URLs (currently the vercel.app address).
+- [ ] Run `npm run demo:clean`, and remove the "Lisa L." test data, before real youth join.
+- [ ] Push `user-testing-fixes` and merge it to `main`.
 
 ## Review fixes (30 December 2026, late)
 
@@ -78,4 +116,4 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 
 ## Known small gaps
 
-- The "From February" features in the roadmap aren’t built yet: earlier weeks (catch-up works within this week), dark mode, reminders, archive search, per-group weekly totals.
+- The "From February" features in the roadmap aren’t built yet: earlier weeks (catch-up works within this week), dark mode, reminders, archive search, per-group weekly totals, leader "view as youth", editing posts. The Campfire itself is built.
