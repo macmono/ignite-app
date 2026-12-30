@@ -62,7 +62,12 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
                   {errors[name] ? (
                     <p id={`${name}-error`} className="error" role="alert">{errors[name]}</p>
                   ) : d.preview && value(name, d.ref) === d.ref ? (
-                    <p className={`m ${styles.preview}`}>{d.preview} <span>NIV</span></p>
+                    <p className={styles.preview}>
+                      <Icon name="check" size={16} />
+                      <span>Loaded:</span>
+                      <span className={styles.previewText}>{d.preview}</span>
+                      <span className={styles.previewVersion}>NIV</span>
+                    </p>
                   ) : null}
                   <label htmlFor={qName} className={styles.questionLabel}>Question for today (optional)</label>
                   <input

@@ -42,11 +42,11 @@ export function dayMonth(day: string): string {
   return `${d.getUTCDate()} ${MONTH[d.getUTCMonth()]}`;
 }
 
-/** A short preview of a verse: "6 Be anxious for nothing, but in everything…" */
-export function versePreview(v: { n: number; text: string } | undefined, max = 90): string | null {
+/** The first few words of a verse, no number: "Be anxious for nothing, but in every…" */
+export function versePreview(v: { n: number; text: string } | undefined, maxWords = 8): string | null {
   if (!v) return null;
-  const text = v.text.length > max ? `${v.text.slice(0, max).replace(/\s+\S*$/, "")}…` : v.text;
-  return `${v.n} ${text}`;
+  const words = v.text.trim().split(/\s+/);
+  return words.length > maxWords ? `${words.slice(0, maxWords).join(" ")}…` : words.join(" ");
 }
 
 const optionalText = (max: number, label: string) =>

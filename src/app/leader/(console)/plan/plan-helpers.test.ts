@@ -39,9 +39,10 @@ describe("plan helpers", () => {
 
   it("previews a verse briefly", () => {
     expect(versePreview(undefined)).toBeNull();
-    expect(versePreview({ n: 9, text: "Be strong." })).toBe("9 Be strong.");
-    const long = versePreview({ n: 6, text: "Be anxious for nothing, but in everything, by prayer and petition, with thanksgiving, present your requests to God." }, 40);
-    expect(long).toBe("6 Be anxious for nothing, but in…");
+    expect(versePreview({ n: 9, text: "Be strong." })).toBe("Be strong.");
+    const long = versePreview({ n: 6, text: "Be anxious for nothing, but in everything, by prayer and petition, with thanksgiving, present your requests to God." });
+    expect(long).toBe("Be anxious for nothing, but in everything, by…");
+    expect(versePreview({ n: 6, text: "Be anxious for nothing, but in everything, by prayer" }, 6)).toBe("Be anxious for nothing, but in…");
   });
 
   it("checks a day's question", () => {

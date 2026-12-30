@@ -6,7 +6,10 @@
 .day:last-child { border-bottom: 0; padding-bottom: 0; }
 .day > label { padding-top: 12px; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
 .today { background: var(--soft); border-radius: 14px; padding: 8px; }
-.preview { font-family: var(--font-scripture), Georgia, serif; }
+.preview { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.preview > svg { flex: none; color: var(--ok); }
+.previewText { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-scripture), Georgia, serif; }
+.previewVersion { flex: none; }
 @media (max-width: 560px) {
   .day { grid-template-columns: minmax(0, 1fr); }
   .day > label { padding-top: 0; }
