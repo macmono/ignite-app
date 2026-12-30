@@ -13,6 +13,7 @@ const USERNAME = `e2e.new${stamp}`;
 const PASSCODE = `E2e-pass-${stamp}-ok`;
 const POST_TEXT = `E2E reflection ${stamp}: God is faithful.`;
 const PRAYER_TEXT = `E2E prayer ${stamp}: please pray for my exams.`;
+const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const GROUP = "Mid high school boys (Years 9–10)";
 // Next.js adds an empty role="alert" route announcer to every page; skip it.
 const ALERT = '[role="alert"]:not(#__next-route-announcer__)';
@@ -27,7 +28,7 @@ let leader: Page, newbie: Page, sam: Page, grace: Page;
 const contexts: BrowserContext[] = [];
 
 async function open(browser: Browser) {
-  const ctx = await browser.newContext({ ...test.info().project.use, baseURL: "http://localhost:3100" });
+  const ctx = await browser.newContext({ ...test.info().project.use, baseURL: BASE });
   contexts.push(ctx);
   return ctx.newPage();
 }
@@ -78,7 +79,7 @@ test("a leader adds a member after consent and gets a one-time code; the youth j
 
   // The same code never works twice.
   const other = await newbie.context().browser()!.newPage();
-  await other.goto("http://localhost:3100/join");
+  await other.goto(`${BASE}/join`);
   await other.getByLabel("Your code").fill(code);
   await other.getByRole("button", { name: "Check my code" }).click();
   await expect(other.locator(ALERT)).toContainText(/already been used|didn’t work|Too many tries/);
@@ -217,12 +218,12 @@ test("deleting the account removes the member, and they can't sign in again", as
 });
 
 test("the app can be installed: manifest and icons are served", async ({ request }) => {
-  const m = await request.get("http://localhost:3100/manifest.webmanifest");
+  const m = await request.get(`${BASE}/manifest.webmanifest`);
   expect(m.ok()).toBe(true);
   const manifest = await m.json();
   expect(manifest.start_url).toBe("/today");
   for (const icon of manifest.icons) {
-    const r = await request.get(`http://localhost:3100${icon.src}`);
+    const r = await request.get(`${BASE}${icon.src}`);
     expect(r.headers()["content-type"]).toContain("image/png");
   }
 });
