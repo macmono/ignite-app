@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { signIn, type SignInState } from "./actions";
 
@@ -19,6 +20,7 @@ export function SignInForm({ joined }: { joined: boolean }) {
       <div className="card soft">
         <p><b>Forgot your passcode?</b></p>
         <p>Ask a youth leader for a reset code. Leaders can’t see your passcode, and there’s no email reset, so nobody else can take over your account.</p>
+        <Link className="btn-link" href="/reset">Have a reset code from a leader?</Link>
       </div>
     </form>
   );
