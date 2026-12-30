@@ -21,5 +21,5 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     password: passcode,
   });
   if (error) return { error: NO_MATCH, username: typed };
-  redirect("/welcome");
+  redirect("/today");
 }

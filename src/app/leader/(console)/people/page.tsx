@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireLeader } from "@/lib/auth";
+import { todaySydney } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { Brand } from "../../brand";
-import { leaderSignOut } from "../sign-in/actions";
 import { AddMember, PeopleList, type PersonRow } from "./people-client";
 
 export const metadata: Metadata = { title: "People" };
@@ -11,12 +10,8 @@ export const metadata: Metadata = { title: "People" };
 const fmt = (d: string) =>
   new Date(`${d}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
-function todaySydney() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
-}
-
 async function People() {
-  const leader = await requireLeader();
+  await requireLeader();
   const supabase = await supabaseServer();
   const today = todaySydney();
 
@@ -44,8 +39,8 @@ async function People() {
       : daysToDue < 0 ? "Consent lapsed" : daysToDue <= 30 ? "Consent due" : "Active";
     return {
       id: m.id,
-      name: m.display_name,
-      group: groupName.get(m.group_id) ?? "No group",
+      name: m.display_name ?? "Unnamed",
+      group: (m.group_id && groupName.get(m.group_id)) || "No group",
       age: m.age_band === "12-14" ? "12–14" : "15–18",
       consent: fmt(consent),
       status,
@@ -55,10 +50,7 @@ async function People() {
 
   return (
     <>
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <h1>People</h1>
-        <form action={leaderSignOut}><button className="btn-link">Sign out {leader.name}</button></form>
-      </div>
+      <h1>People</h1>
       {(groups ?? []).length === 0 ? (
         <div className="card soft">
           <p><b>No fellowship groups yet.</b></p>
@@ -74,11 +66,8 @@ async function People() {
 
 export default function PeoplePage() {
   return (
-    <main className="page wide">
-      <Brand sub="Leaders" />
-      <Suspense fallback={<p className="m">Loading people…</p>}>
-        <People />
-      </Suspense>
-    </main>
+    <Suspense fallback={<p className="m">Loading people…</p>}>
+      <People />
+    </Suspense>
   );
 }

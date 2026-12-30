@@ -36,5 +36,5 @@ export async function enrolStep(prev: EnrolState, formData: FormData): Promise<E
   if (!code.success) return { ...prev, error: "Enter the 6-digit code from your authenticator app." };
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: prev.factorId, code: code.data });
   if (error) return { ...prev, error: "That code didn’t work. Codes change every 30 seconds: try the current one." };
-  redirect("/leader/people");
+  redirect("/leader");
 }

@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { addDays, ago, longDay, todaySydney, weekDays, weekStart } from "./dates";
+
+describe("dates", () => {
+  it("uses Sydney time for today", () => {
+    // 1:30 pm UTC on 30 Dec is 12:30 am on 31 Dec in Sydney (summer time).
+    expect(todaySydney(new Date("2026-12-30T13:30:00Z"))).toBe("2026-12-31");
+  });
+
+  it("adds days across months and years", () => {
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
+  });
+
+  it("starts weeks on Monday", () => {
+    expect(weekStart("2026-12-30")).toBe("2026-12-28"); // a Wednesday
+    expect(weekStart("2027-01-03")).toBe("2026-12-28"); // a Sunday
+    expect(weekDays("2026-12-30")).toHaveLength(7);
+  });
+
+  it("formats a long day", () => {
+    expect(longDay("2026-12-30")).toBe("Wednesday 30 December");
+  });
+
+  it("says Today and Yesterday", () => {
+    const now = new Date("2026-12-30T02:00:00Z");
+    expect(ago("2026-12-30T01:00:00Z", now)).toBe("Today");
+    expect(ago("2026-12-29T01:00:00Z", now)).toBe("Yesterday");
+    expect(ago("2026-12-26T01:00:00Z", now)).toBe("4 days ago");
+  });
+});

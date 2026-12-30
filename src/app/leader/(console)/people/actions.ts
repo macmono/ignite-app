@@ -67,7 +67,7 @@ export async function issueCode(memberId: string, purpose: "join" | "reset"): Pr
   const { data: m } = await supabase.from("members").select("display_name").eq("id", id.data).single();
   if (!m) return { error: "Not a valid member." };
   try {
-    const issued = await issue(id.data, m.display_name, purpose);
+    const issued = await issue(id.data, m.display_name ?? "this member", purpose);
     refresh();
     return issued;
   } catch {

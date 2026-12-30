@@ -40,7 +40,7 @@ export async function leaderSignInStep(prev: LeaderSignInState, formData: FormDa
     await supabase.auth.signOut();
     return { step: "password", error: "This account isn’t set up as a leader. Ask the coordinator." };
   }
-  redirect("/leader/people");
+  redirect("/leader");
 }
 
 export async function leaderSignOut() {

@@ -3,6 +3,41 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type Leader = { memberId: string; name: string };
+export type Youth = {
+  memberId: string;
+  firstName: string;
+  displayName: string;
+  groupId: string;
+  groupName: string;
+};
+
+/**
+ * The signed-in young person. Anyone signed out goes to /sign-in; a leader goes
+ * to the leader console. Call this in every youth page AND every youth Server
+ * Action. The database's access rules still apply to every query.
+ */
+export async function requireYouth(): Promise<Youth> {
+  const supabase = await supabaseServer();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/sign-in");
+
+  const { data: me } = await supabase
+    .from("members")
+    .select("id, role, first_name, display_name, group_id, groups(name)")
+    .eq("auth_user_id", auth.user.id)
+    .maybeSingle();
+  if (!me) redirect("/sign-in");
+  if (me.role === "leader") redirect("/leader");
+  if (!me.group_id) redirect("/sign-in");
+
+  return {
+    memberId: me.id,
+    firstName: me.first_name,
+    displayName: me.display_name ?? me.first_name,
+    groupId: me.group_id,
+    groupName: me.groups?.name ?? "your group",
+  };
+}
 
 /**
  * The signed-in leader, after two-step verification. Anyone else is sent to sign in.
@@ -20,10 +55,7 @@ export async function requireLeader(): Promise<Leader> {
   }
 
   const { data: isLeader } = await supabase.rpc("is_leader");
-  if (!isLeader) {
-    await supabase.auth.signOut();
-    redirect("/leader/sign-in?error=not-leader");
-  }
+  if (!isLeader) redirect("/leader/sign-in?error=not-leader");
 
   const { data: me } = await supabase
     .from("members")

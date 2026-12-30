@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -33,7 +34,7 @@ export default function WelcomePage() {
         <h2>How Ignite works</h2>
         <p>Your notes go in your own notebook. The app only remembers which days you read and what you choose to post.</p>
       </div>
-      <p className="m">Today’s reading arrives here soon.</p>
+      <Link className="btn-primary" href="/today">Go to today</Link>
     </main>
   );
 }
