@@ -42,7 +42,18 @@ Read this before changing code. It is short on purpose.
 - The clickable prototype (OneDrive project folder `prototype/index.html`, or https://claude.ai/artifact/848wH1pLdvsJwa8h21dQ8U) is the visual spec. Match its wording and flow.
 
 ## Testing
-- `npm test` (Vitest) for pure logic, `npm run typecheck`, `npm run lint`, `npm run build`. All must pass before you finish.
+- `npm test` (Vitest) for pure logic, `npm run typecheck`, `npm run lint`, `npm run build`. All must pass before you finish (`npm run verify` runs them all).
 - `npm run test:db` runs the database access-rule tests against the linked project (rolled back).
 - Demo accounts (already seeded on the shared project; don't run `demo:clean`): logins in `.demo-secrets.json` in the main checkout (copy it into your worktree). Youth: demo.sam, demo.liam, demo.aiden (consent lapsed), demo.grace. Leader: demo.leader@ignite-demo.invalid; `npm run demo:code` prints its current authenticator code.
 - Run the dev server on your own port (`npx next dev -p 30xx`) and check your screens in a browser as a demo user. Content you create while testing is fine; it's removed before launch.
+- **One command for everything:** `npm run verify` runs types, lint, unit tests, database tests, build, then the end-to-end flows, in that order. It stops at the first failure and prints how long each step took. Options: `-- --screens` (also take screenshots), `-- --no-db`, `-- --no-e2e`.
+- **Screenshots:** `npm run screens` (after `npm run build`) takes phone-sized pictures of every main screen as the demo users and saves them to `test-results/screens/`. It exits 1 on any console error or failed request. `-- --only=leader` limits it to some screens; `-- --base=https://…` points it at the live site.
+- **Ports:** the end-to-end tests own **3100** and always start a fresh server there; screenshots use **3200**; helper agents use their own `30xx` for `next dev`. Never leave a server running on 3100, or the end-to-end tests will refuse to start.
+
+## Briefing helper agents (lessons from December 2026)
+- Say which files each agent owns and which shared files (`database.types.ts`, `access_rules.test.sql`) others are editing too: re-read just before editing, and touch only your section.
+- `npm run test:db` runs against the **live** project, which has real groups and demo youth. Database tests must check only their own fixture rows, never "all groups" or "all rows".
+- Give each agent a distinct migration timestamp. The lead applies migrations, runs `npm run verify` and commits; agents don't.
+- An agent doing visual work should check its own screens (`next dev` on its own port, or `npm run screens -- --base=http://localhost:30xx`) before reporting. Problems like a badly sized drawing only show on screen.
+- Ask for action-log codes with suggested wording, so the lead can add them to `_lib/action-log.ts` in one place.
+- Small jobs (one or two files) are quicker done directly than briefed to an agent. Use agents for independent chunks that can run in parallel.

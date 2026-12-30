@@ -13,7 +13,9 @@
     "demo:seed": "node --env-file=.env.local scripts/demo-data.mjs seed",
     "demo:clean": "node --env-file=.env.local scripts/demo-data.mjs clean",
     "demo:code": "node --env-file=.env.local scripts/demo-data.mjs code",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "screens": "node scripts/screens.mjs",
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

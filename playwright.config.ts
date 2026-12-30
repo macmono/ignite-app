@@ -22,5 +22,8 @@ export default defineConfig({
   projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: "npx next start -p 3100", url: BASE, reuseExistingServer: true, timeout: 120_000 },
+    : // Always a fresh server on 3100, so a leftover one never serves an old build to the tests.
+      // If 3100 is busy, Playwright stops with a clear error: stop that server first.
+      // (Screenshots use 3200: npm run screens.)
+      { command: "npx next start -p 3100", url: BASE, reuseExistingServer: false, timeout: 120_000 },
 });

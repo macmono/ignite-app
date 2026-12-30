@@ -51,6 +51,8 @@ Not built (From February in the roadmap): group campfire bar, earlier weeks, dar
 | `npm run test:db` | 59 database access-rule tests against the linked project, rolled back | pass |
 | `npm run demo:seed` then `npm run build` then `npm run e2e` then `npm run demo:clean` | 10 end-to-end flows on a phone-sized browser (join, SOAP, share, praying, report and restore, welfare concern, all-of-Ignite prayer, Me, 375 px layout, delete account, install) | pass |
 
+**`npm run verify`** runs all of the above in order (types, lint, unit, database, build, end-to-end) and stops at the first failure. Add `-- --screens` for phone screenshots of every main screen (`npm run screens`, saved to `test-results/screens/`). The end-to-end tests use port 3100 and screenshots use 3200.
+
 Demo accounts (`npm run demo:seed`) are four youth and one leader with a test authenticator; logins go to `.demo-secrets.json` (git-ignored). `npm run demo:code` prints the demo leader's current code. Always run `npm run demo:clean` afterwards.
 
 ## One-time setup (about 30 minutes)

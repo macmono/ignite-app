@@ -58,3 +58,6 @@ next-env.d.ts
 .vercel
 .vercel
 .env*
+
+# ESLint cache (npm run verify)
+.eslintcache
