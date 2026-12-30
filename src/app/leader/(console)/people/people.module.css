@@ -1,3 +1,43 @@
+/* Title row: "People" with Manage groups beside it (wraps on a narrow phone). */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.groupBy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sectionHead h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
 /* A member row: avatar + name/details, then status tag + Codes. On a phone the
    tag and Codes drop to their own line so the name isn't squeezed. */
 .row {

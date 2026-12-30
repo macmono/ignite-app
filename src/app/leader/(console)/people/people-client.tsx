@@ -4,11 +4,13 @@ import { useActionState, useState, useTransition } from "react";
 import { Icon } from "@/components/icon";
 import styles from "./people.module.css";
 import { addMember, clearJoinLock, issueCode, type AddMemberState, type IssuedCode } from "./actions";
+import { groupPeople, type GroupBy, type GroupInfo, type LeaderInfo } from "./group-people";
 
 export type Group = { id: string; name: string };
 export type PersonRow = {
   id: string;
   name: string;
+  groupId: string | null;
   group: string;
   age: string;
   consent: string;
@@ -119,8 +121,15 @@ export function ClearJoinLock() {
   );
 }
 
-export function PeopleList({ people }: { people: PersonRow[] }) {
+const GROUP_BY: [GroupBy, string][] = [
+  ["group", "Fellowship group"],
+  ["leader", "Leader"],
+  ["az", "A–Z"],
+];
+
+export function PeopleList({ people, groups, leaders }: { people: PersonRow[]; groups: GroupInfo[]; leaders: LeaderInfo[] }) {
   const [query, setQuery] = useState("");
+  const [by, setBy] = useState<GroupBy>("group");
   const [open, setOpen] = useState<string | null>(null);
   const [issued, setIssued] = useState<IssuedCode | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -138,41 +147,73 @@ export function PeopleList({ people }: { people: PersonRow[] }) {
 
   const tag = (s: PersonRow["status"]) => (s === "Active" ? "tag" : /lapsed|expired/.test(s) ? "tag alert" : "tag warn");
 
+  // A young person can appear under more than one leader, so "open" is per section.
+  const sections = groupPeople(shown, by, groups, leaders).filter((s) => !q || s.people.length > 0);
+
   return (
     <div className="col">
       {issued && <CodeCard issued={issued} onDone={() => setIssued(null)} />}
       {error && <p className="error" role="alert">{error}</p>}
       <label htmlFor="q" className="sr-only">Search by name</label>
       <input id="q" className="field" placeholder="Search by name" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className={styles.groupBy} role="group" aria-labelledby="group-by-label">
+        <span id="group-by-label" className="lab">Group by</span>
+        <div className="chips">
+          {GROUP_BY.map(([value, label]) => (
+            <button key={value} type="button" className="chip-btn" aria-pressed={by === value} onClick={() => setBy(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       <p className="m" role="status">Showing {shown.length} of {people.length}. There’s no sorting by reading activity.</p>
-      <ul className="list">
-        {shown.map((p) => (
-          <li key={p.id} className={styles.row}>
-            <span className={styles.who}>
-              <span className="avatar" aria-hidden="true">{p.name.charAt(0)}</span>
-              <span className="grow">
-                <b>{p.name}</b>
-                <span className="m">{p.group} · {p.age} · consent {p.consent}</span>
-              </span>
-            </span>
-            <span className={styles.actions}>
-              <span className={tag(p.status)}>{p.status}</span>
-              <button type="button" className="btn-link" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
-                {open === p.id ? "Close" : "Codes"}
-              </button>
-            </span>
-            {open === p.id && (
-              <div className={`row ${styles.codes}`}>
-                {p.joined ? (
-                  <button type="button" className="btn-secondary" disabled={pending} onClick={() => give(p.id, "reset")}>Passcode reset code</button>
-                ) : (
-                  <button type="button" className="btn-secondary" disabled={pending} onClick={() => give(p.id, "join")}>Issue a new join code</button>
-                )}
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+      {sections.map((s) => (
+        <section key={s.key} className={styles.section} aria-labelledby={s.title ? `sec-${s.key}` : undefined}>
+          {s.title && (
+            <div className={styles.sectionHead}>
+              <h2 id={`sec-${s.key}`}>
+                {s.title} <span className={styles.count}>({s.people.length})</span>
+              </h2>
+              {s.sub && <p className="m">{s.sub}</p>}
+            </div>
+          )}
+          {s.people.length === 0 ? (
+            <p className="m">No one in this group yet.</p>
+          ) : (
+            <ul className="list">
+              {s.people.map((p) => {
+                const key = `${s.key}:${p.id}`;
+                return (
+                  <li key={p.id} className={styles.row}>
+                    <span className={styles.who}>
+                      <span className="avatar" aria-hidden="true">{p.name.charAt(0)}</span>
+                      <span className="grow">
+                        <b>{p.name}</b>
+                        <span className="m">{p.group} · {p.age} · consent {p.consent}</span>
+                      </span>
+                    </span>
+                    <span className={styles.actions}>
+                      <span className={tag(p.status)}>{p.status}</span>
+                      <button type="button" className="btn-link" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
+                        {open === key ? "Close" : "Codes"}
+                      </button>
+                    </span>
+                    {open === key && (
+                      <div className={`row ${styles.codes}`}>
+                        {p.joined ? (
+                          <button type="button" className="btn-secondary" disabled={pending} onClick={() => give(p.id, "reset")}>Passcode reset code</button>
+                        ) : (
+                          <button type="button" className="btn-secondary" disabled={pending} onClick={() => give(p.id, "join")}>Issue a new join code</button>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ))}
     </div>
   );
 }

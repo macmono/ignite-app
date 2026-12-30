@@ -37,7 +37,7 @@ async function seed() {
     console.log("Demo data already seeded (.demo-secrets.json exists). Run `clean` first.");
     return;
   }
-  const groups = must(await admin.from("groups").select("id, name"), "groups");
+  const groups = must(await admin.from("groups").select("id, name").is("archived_at", null), "groups");
   const groupId = (name) => {
     const g = groups.find((x) => x.name === name);
     if (!g) throw new Error(`Missing group: ${name}`);

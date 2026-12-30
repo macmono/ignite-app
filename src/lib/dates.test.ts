@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, ago, longDay, todaySydney, weekDays, weekStart } from "./dates";
+import { addDays, ago, dayHeading, longDay, timeSydney, todaySydney, weekDays, weekStart } from "./dates";
 
 describe("dates", () => {
   it("uses Sydney time for today", () => {
@@ -27,5 +27,19 @@ describe("dates", () => {
     expect(ago("2026-12-30T01:00:00Z", now)).toBe("Today");
     expect(ago("2026-12-29T01:00:00Z", now)).toBe("Yesterday");
     expect(ago("2026-12-26T01:00:00Z", now)).toBe("4 days ago");
+  });
+});
+
+describe("log headings", () => {
+  it("says Today, Yesterday or a short date", () => {
+    expect(dayHeading("2026-12-30", "2026-12-30")).toBe("Today");
+    expect(dayHeading("2026-12-29", "2026-12-30")).toBe("Yesterday");
+    expect(dayHeading("2026-12-28", "2026-12-30")).toBe("Mon 28 Dec");
+    expect(dayHeading("2026-12-31", "2027-01-02")).toBe("Thu 31 Dec 2026");
+  });
+
+  it("shows the time in Sydney", () => {
+    // 1:30 pm UTC on 30 Dec is 12:30 am on 31 Dec in Sydney (summer time).
+    expect(timeSydney("2026-12-30T13:30:00Z").replace(/\s/g, " ")).toBe("12:30 am");
   });
 });

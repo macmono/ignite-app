@@ -60,6 +60,15 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 - **Lapsed consent:** Group, Prayer and the end of SOAP show "Posting is paused…" up front (`my_consent_current()`), instead of an error after pressing Send.
 - **Phone layout:** the leader menu is five tabs (it overlapped before), People rows stack, and the Plan challenge box has two lines.
 
+## Leader view redesign (31 December 2026)
+
+- **Phone navigation:** a fixed, slightly see-through tab bar at the bottom (the youth tabs match). At most 5 tabs: a new feature opens from Home or a section, or the last tab becomes "More". Sign out is at the bottom of leader Home only.
+- **Home:** a compact row of 5 attention tiles, the frequent-reporter alert, and the latest 8 log entries. Everything else is in the new searchable, filterable **/leader/log** (`?q=`, `?cat=`, `?page=`).
+- **Reports:** "Recently decided" is grouped by day, one sentence per decision; steps and notes open with "Steps and note".
+- **People:** group by fellowship group, leader, or A–Z. The new **/leader/groups** screen lets leaders create, rename and reorder groups, set leaders, move youth, and retire or restore groups. Names only need to be unique among active groups, and groups can't be deleted, only retired. Each step is logged.
+- **Prayer (leader):** sections To check, Leaders only, and All groups (pray along, reply). Leaders can edit or delete their own replies, shown as "(edited)" to youth; the earlier text is kept in the action log.
+- Database tests: 46. Unit tests: 157.
+
 ## Known small gaps
 
 - The "From February" features in the roadmap aren't built: campfire bar, earlier weeks, dark mode, reminders, archive search, per-group weekly totals.

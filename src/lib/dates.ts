@@ -46,3 +46,20 @@ export function ago(iso: string, now: Date = new Date()): string {
   if (days < 7) return `${days} days ago`;
   return new Date(iso).toLocaleDateString("en-AU", { timeZone: TZ, day: "numeric", month: "short" });
 }
+
+/** "Today", "Yesterday" or "Mon 28 Dec" for a "YYYY-MM-DD" day (with the year when it isn't this year). */
+export function dayHeading(day: string, today: string): string {
+  if (day === today) return "Today";
+  if (day === addDays(today, -1)) return "Yesterday";
+  const d = new Date(`${day}T12:00:00Z`);
+  const parts = new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" })
+    .formatToParts(d)
+    .reduce<Record<string, string>>((acc, p) => ({ ...acc, [p.type]: p.value }), {});
+  const base = `${parts.weekday} ${parts.day} ${parts.month}`;
+  return day.slice(0, 4) === today.slice(0, 4) ? base : `${base} ${parts.year}`;
+}
+
+/** "3:45 pm", Sydney time, for a timestamp. */
+export function timeSydney(iso: string): string {
+  return new Date(iso).toLocaleTimeString("en-AU", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+}

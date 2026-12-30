@@ -123,6 +123,7 @@ export type Database = {
       }
       groups: {
         Row: {
+          archived_at: string | null
           created_at: string
           id: string
           name: string
@@ -130,12 +131,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           id?: string
           name: string
           sort?: number
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           id?: string
           name?: string
@@ -410,6 +413,7 @@ export type Database = {
           author_id: string
           body: string
           created_at: string
+          edited_at: string | null
           id: string
           prayer_id: string
         }
@@ -418,6 +422,7 @@ export type Database = {
           author_id: string
           body: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           prayer_id: string
         }
@@ -425,6 +430,7 @@ export type Database = {
           author_id?: string
           body?: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           prayer_id?: string
         }
@@ -725,6 +731,7 @@ export type Database = {
         }
         Returns: string
       }
+      create_group: { Args: { p_name: string }; Returns: string }
       decide_reports: {
         Args: {
           p_decision: Database["public"]["Enums"]["report_decision"]
@@ -750,6 +757,14 @@ export type Database = {
         Returns: undefined
       }
       log_plan_change: { Args: { p_detail: string }; Returns: undefined }
+      move_group: {
+        Args: { p_direction: number; p_id: string }
+        Returns: undefined
+      }
+      move_member: {
+        Args: { p_group: string; p_member: string }
+        Returns: undefined
+      }
       my_consent_current: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_group_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_member_id: { Args: Record<PropertyKey, never>; Returns: string }
@@ -771,11 +786,21 @@ export type Database = {
         Args: { p_code_hash: string; p_username: string }
         Returns: string
       }
+      rename_group: {
+        Args: { p_id: string; p_name: string }
+        Returns: undefined
+      }
+      restore_group: { Args: { p_id: string }; Returns: undefined }
+      retire_group: { Args: { p_id: string }; Returns: undefined }
       review_prayer: {
         Args: { p_id: string; p_to_all: boolean }
         Returns: undefined
       }
       run_retention: { Args: Record<PropertyKey, never>; Returns: undefined }
+      set_group_leaders: {
+        Args: { p_group: string; p_leaders: string[] }
+        Returns: undefined
+      }
       today_sydney: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {

@@ -1,7 +1,7 @@
 // Pure helpers for the leader Reports and Home screens (no database, no clock).
 
 // Relative path so Vitest (no "@/" alias) can load this file.
-import { todaySydney } from "../../../../lib/dates";
+import { addDays, todaySydney } from "../../../../lib/dates";
 
 export type TargetType = "post" | "reply" | "prayer";
 export type Reason = "unkind" | "spam" | "worried";
@@ -164,6 +164,10 @@ export type DecidedReport = {
   decision: Decision;
   decided_at: string;
   decider: string | null;
+  /** Escalation steps recorded when a welfare concern was closed (their labels). */
+  steps?: string[] | null;
+  /** The leader's note kept with a closed welfare concern. */
+  note?: string | null;
 };
 
 export type DecidedItem = {
@@ -171,11 +175,42 @@ export type DecidedItem = {
   kind: string;
   authorName: string;
   snapshot: string;
+  /** The decision as a label ("Restored"). */
   decision: string;
+  /** The raw decision, for picking an icon and style. */
+  outcome: Decision;
+  /** A short plain sentence: "Restored Sam K.’s post". */
+  sentence: string;
+  /** A closed welfare concern (shown with the alert style and its record). */
+  concern: boolean;
+  steps: string[];
+  note: string;
   decider: string;
   decidedAt: string;
   count: number;
 };
+
+const KIND_WORD: Record<TargetType, string> = { post: "post", reply: "reply", prayer: "prayer request" };
+
+/**
+ * One short sentence for a decision: "Restored Sam K.’s post", "Removed a reply by Liam N.",
+ * "Closed a welfare concern about Ella T.", "Passed Sam K.’s post to another leader".
+ * `authorName` is null when the author's account has been deleted.
+ */
+export function decisionSentence(decision: Decision, targetType: TargetType, authorName: string | null): string {
+  const kind = KIND_WORD[targetType];
+  const theirs = authorName ? `${authorName}’s ${kind}` : `a ${kind} from a deleted account`;
+  switch (decision) {
+    case "restored":
+      return `Restored ${theirs}`;
+    case "removed":
+      return `Removed a ${kind} by ${authorName ?? "a deleted account"}`;
+    case "closed":
+      return `Closed a welfare concern about ${authorName ?? "a deleted account"}`;
+    case "passed":
+      return `Passed ${theirs} to another leader`;
+  }
+}
 
 /** One line per decision (all the reports on an item decided together), newest first. */
 export function groupDecided(rows: DecidedReport[]): DecidedItem[] {
@@ -185,6 +220,8 @@ export function groupDecided(rows: DecidedReport[]): DecidedItem[] {
     const found = map.get(key);
     if (found) {
       found.count += 1;
+      if (!found.steps.length && r.steps?.length) found.steps = [...r.steps];
+      if (!found.note && r.note?.trim()) found.note = r.note.trim();
       continue;
     }
     map.set(key, {
@@ -193,12 +230,58 @@ export function groupDecided(rows: DecidedReport[]): DecidedItem[] {
       authorName: r.target_author_name ?? "A deleted account",
       snapshot: r.target_snapshot ?? "",
       decision: DECISION_LABEL[r.decision],
+      outcome: r.decision,
+      sentence: decisionSentence(r.decision, r.target_type, r.target_author_name),
+      concern: r.decision === "closed",
+      steps: r.steps ? [...r.steps] : [],
+      note: r.note?.trim() ?? "",
       decider: r.decider ?? "A leader",
       decidedAt: r.decided_at,
       count: 1,
     });
   }
   return [...map.values()].sort((a, b) => b.decidedAt.localeCompare(a.decidedAt));
+}
+
+/** How many decisions the Reports screen shows before linking to the action log. */
+export const RECENT_DECISIONS = 10;
+
+export type DecidedDay = { day: string; heading: string; items: DecidedItem[] };
+
+const sydneyParts = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+  Object.fromEntries(
+    new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", ...opts })
+      .formatToParts(new Date(iso))
+      .map((p) => [p.type, p.value]),
+  );
+
+/** "7:27 pm" in Sydney time. */
+export function timeShort(iso: string): string {
+  const p = sydneyParts(iso, { hour: "numeric", minute: "2-digit", hour12: true });
+  return `${p.hour}:${p.minute} ${String(p.dayPeriod ?? "").toLowerCase()}`.trim();
+}
+
+/** "Today", "Yesterday" or "Mon 28 Dec" for a "YYYY-MM-DD" date, given today's date in Sydney. */
+export function dayHeading(day: string, today: string): string {
+  if (day === today) return "Today";
+  if (day === addDays(today, -1)) return "Yesterday";
+  const d = new Date(`${day}T12:00:00Z`);
+  const weekday = d.toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "short" });
+  const month = d.toLocaleDateString("en-AU", { timeZone: "UTC", month: "short" });
+  const year = day.slice(0, 4) === today.slice(0, 4) ? "" : ` ${day.slice(0, 4)}`;
+  return `${weekday} ${d.getUTCDate()} ${month}${year}`;
+}
+
+/** Splits decisions (newest first) into Sydney days, keeping their order. */
+export function groupByDay(items: DecidedItem[], today: string): DecidedDay[] {
+  const days: DecidedDay[] = [];
+  for (const item of items) {
+    const day = todaySydney(new Date(item.decidedAt));
+    const last = days[days.length - 1];
+    if (last && last.day === day) last.items.push(item);
+    else days.push({ day, heading: dayHeading(day, today), items: [item] });
+  }
+  return days;
 }
 
 /** The date `n` whole months before a "YYYY-MM-DD" date (clamped to the month's last day). */

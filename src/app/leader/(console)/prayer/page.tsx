@@ -4,84 +4,182 @@ import { Icon } from "@/components/icon";
 import { requireLeader } from "@/lib/auth";
 import { ago } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { ReplyForm, ReviewButtons } from "./prayer-client";
+import { GroupFilter, PrayingButton, ReplyForm, ReplyItem, ReviewButtons } from "./prayer-client";
+import { audienceText, groupChips, isOwnReply, prayingText, statusLabel, type Audience, type PrayerStatus } from "./prayer-helpers";
+import styles from "./prayer.module.css";
 
 export const metadata: Metadata = { title: "Prayer requests" };
 
-const STATUS: Record<string, string> = { waiting: "Waiting", active: "Active", answered: "Answered", archived: "Archived" };
+type Name = { display_name: string | null } | null;
+type Reply = { id: string; body: string; created_at: string; edited_at: string | null; author_id: string; members: Name };
+
+const AUTHOR = "members!prayer_requests_author_id_fkey(display_name)";
+const REPLIES = "prayer_replies(id, body, created_at, edited_at, author_id, members!prayer_replies_author_id_fkey(display_name))";
+
+const who = (m: Name) => m?.display_name ?? "A member";
+
+/** Name, group, who it was shared with, when, and "Answered" if it was. */
+function CardHead({
+  name,
+  group,
+  audience,
+  status,
+  createdAt,
+}: {
+  name: string;
+  group: string;
+  audience?: Audience;
+  status?: PrayerStatus;
+  createdAt: string;
+}) {
+  const label = status ? statusLabel(status) : null;
+  return (
+    <div className={styles.meta}>
+      <div>
+        <b>{name}</b>
+        <p className="m">
+          {group}
+          {audience && ` · ${audienceText(audience)}`} · {ago(createdAt)}
+        </p>
+      </div>
+      {label && (
+        <span className={`tag ok ${styles.answered}`}>
+          <Icon name="check" size={14} /> {label}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Replies({ replies, meId, to, prayerId }: { replies: Reply[]; meId: string; to: string; prayerId: string }) {
+  const sorted = [...replies].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return (
+    <>
+      {sorted.map((r) => (
+        <ReplyItem
+          key={r.id}
+          id={r.id}
+          who={who(r.members)}
+          body={r.body}
+          edited={r.edited_at !== null}
+          mine={isOwnReply({ authorId: r.author_id }, meId)}
+        />
+      ))}
+      <ReplyForm prayerId={prayerId} to={to} />
+    </>
+  );
+}
 
 async function Content() {
-  await requireLeader();
+  const me = await requireLeader();
   const supabase = await supabaseServer();
 
-  const [waiting, leadersOnly, groups] = await Promise.all([
+  const [waiting, leadersOnly, wall, groups] = await Promise.all([
     supabase
       .from("prayer_requests")
-      .select("id, body, created_at, group_id, members!prayer_requests_author_id_fkey(display_name)")
+      .select(`id, body, created_at, group_id, ${AUTHOR}`)
       .eq("status", "waiting")
       .order("created_at"),
     supabase
       .from("prayer_requests")
-      .select("id, body, status, created_at, group_id, members!prayer_requests_author_id_fkey(display_name), prayer_replies(id, body, created_at, members!prayer_replies_author_id_fkey(display_name))")
+      .select(`id, body, status, created_at, group_id, ${AUTHOR}, ${REPLIES}`)
       .eq("audience", "leaders")
       .neq("status", "archived")
       .order("created_at", { ascending: false }),
-    supabase.from("groups").select("id, name"),
+    // What young people shared with their group or all of Ignite. Requests are archived
+    // after 30 days, so active and answered ones are the last month's.
+    supabase
+      .from("prayer_requests")
+      .select(
+        `id, body, status, audience, created_at, group_id, ${AUTHOR}, ${REPLIES}, prayer_praying(member_id, members(display_name))`,
+      )
+      .in("audience", ["group", "all"])
+      .in("status", ["active", "answered"])
+      .is("hidden_at", null)
+      .order("created_at", { ascending: false })
+      .limit(80),
+    // Only id, name and sort: group archiving may add a column, and this screen doesn't need it.
+    supabase.from("groups").select("id, name, sort, archived_at"),
   ]);
 
   const groupName = new Map((groups.data ?? []).map((g) => [g.id, g.name]));
-  const who = (m: { display_name: string | null } | null) => m?.display_name ?? "A member";
-  const failed = waiting.error || leadersOnly.error;
+  const groupOf = (id: string) => groupName.get(id) ?? "Unknown group";
+  const failed = waiting.error || leadersOnly.error || wall.error || groups.error;
+
+  const wallItems = (wall.data ?? []).map((q) => {
+    const praying = q.prayer_praying.filter((p) => p.member_id !== me.memberId);
+    const mePraying = q.prayer_praying.some((p) => p.member_id === me.memberId);
+    const names = praying.map((p) => p.members?.display_name).filter((n): n is string => !!n);
+    return {
+      id: q.id,
+      groupId: q.group_id,
+      node: (
+        <article className="card">
+          <CardHead name={who(q.members)} group={groupOf(q.group_id)} audience={q.audience} status={q.status} createdAt={q.created_at} />
+          <p className={styles.body}>{q.body}</p>
+          <div className={styles.praying}>
+            <PrayingButton prayerId={q.id} on={mePraying} />
+            <p className="m">{prayingText(names, mePraying)}</p>
+          </div>
+          <Replies replies={q.prayer_replies} meId={me.memberId} to={who(q.members)} prayerId={q.id} />
+        </article>
+      ),
+    };
+  });
 
   return (
     <>
       <h1>Prayer requests</h1>
+      <p className={styles.intro}>
+        What your young people are asking prayer for. Check new requests for all of Ignite, reply to the ones sent
+        just to leaders, and pray along with everyone.
+      </p>
       {failed && <p className="error" role="alert">Some requests couldn’t load. Refresh the page to try again.</p>}
 
-      <section className="col" aria-labelledby="check">
-        <h2 id="check">Check before all of Ignite sees it</h2>
+      <section className={styles.section} aria-labelledby="check">
+        <h2 id="check">To check</h2>
+        <p className={`m ${styles.explain}`}>
+          Asked for all of Ignite. Nobody else sees these until a leader approves them or keeps them to the person’s group.
+        </p>
         {(waiting.data ?? []).length === 0 ? (
-          <div className="card soft"><p>None waiting.</p></div>
+          <div className="card soft"><p>Nothing to check right now.</p></div>
         ) : (
           (waiting.data ?? []).map((q) => (
             <article key={q.id} className="card">
-              <p className="m">
-                {who(q.members)} · {groupName.get(q.group_id) ?? "Unknown group"} · {ago(q.created_at)}
-              </p>
-              <p>{q.body}</p>
+              <CardHead name={who(q.members)} group={groupOf(q.group_id)} createdAt={q.created_at} />
+              <p className={styles.body}>{q.body}</p>
               <ReviewButtons id={q.id} />
             </article>
           ))
         )}
       </section>
 
-      <section className="col" aria-labelledby="leaders">
+      <section className={styles.section} aria-labelledby="leaders">
         <h2 id="leaders">Leaders only</h2>
-        <p className="m row"><Icon name="users" /> Seen by all youth leaders, never just one. Replies are seen by the young person and all leaders.</p>
+        <p className={`m row ${styles.explain}`}>
+          <Icon name="users" /> Sent just to leaders. Every youth leader sees these, never just one. The young person
+          sees your replies.
+        </p>
         {(leadersOnly.data ?? []).length === 0 ? (
-          <div className="card soft"><p>None right now.</p></div>
+          <div className="card soft"><p>Nothing sent to leaders right now.</p></div>
         ) : (
-          (leadersOnly.data ?? []).map((q) => {
-            const replies = [...q.prayer_replies].sort((a, b) => a.created_at.localeCompare(b.created_at));
-            return (
-              <article key={q.id} className="card">
-                <div className="row" style={{ justifyContent: "space-between" }}>
-                  <span className="m">
-                    {who(q.members)} · {groupName.get(q.group_id) ?? "Unknown group"} · {ago(q.created_at)}
-                  </span>
-                  <span className={q.status === "answered" ? "tag ok" : "tag"}>{STATUS[q.status]}</span>
-                </div>
-                <p>{q.body}</p>
-                {replies.map((r) => (
-                  <div key={r.id} className="reply">
-                    <b>{who(r.members)}:</b> {r.body}
-                  </div>
-                ))}
-                <ReplyForm prayerId={q.id} to={who(q.members)} />
-              </article>
-            );
-          })
+          (leadersOnly.data ?? []).map((q) => (
+            <article key={q.id} className="card">
+              <CardHead name={who(q.members)} group={groupOf(q.group_id)} status={q.status} createdAt={q.created_at} />
+              <p className={styles.body}>{q.body}</p>
+              <Replies replies={q.prayer_replies} meId={me.memberId} to={who(q.members)} prayerId={q.id} />
+            </article>
+          ))
         )}
+      </section>
+
+      <section className={styles.section} aria-labelledby="all-groups">
+        <h2 id="all-groups">All groups</h2>
+        <p className={`m ${styles.explain}`}>
+          Shared with a group or all of Ignite in the last 30 days. Tap Praying and they’ll see your name. Replies here
+          are seen by everyone who can see the request.
+        </p>
+        <GroupFilter chips={groupChips(groups.data ?? [])} items={wallItems} />
       </section>
     </>
   );

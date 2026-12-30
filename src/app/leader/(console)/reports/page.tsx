@@ -1,19 +1,38 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import Link from "next/link";
+import { Fragment, Suspense } from "react";
+import { Icon, type IconName } from "@/components/icon";
 import { requireLeader } from "@/lib/auth";
-import { addDays, todaySydney } from "@/lib/dates";
+import { todaySydney } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { KIND_LABEL, groupDecided, groupReports, reportTag, whenShort } from "../_lib/reports";
+import {
+  KIND_LABEL,
+  RECENT_DECISIONS,
+  groupByDay,
+  groupDecided,
+  groupReports,
+  reportTag,
+  timeShort,
+  whenShort,
+  type Decision,
+} from "../_lib/reports";
 import { ReportActions } from "./reports-client";
+import styles from "./reports.module.css";
 
 export const metadata: Metadata = { title: "Reports" };
 
 type Target = { groupId: string | null; hidden: boolean };
 
+const DECISION_ICON: Record<Decision, IconName> = {
+  restored: "eye",
+  removed: "trash",
+  closed: "shield",
+  passed: "next",
+};
+
 async function Content() {
   const me = await requireLeader();
   const supabase = await supabaseServer();
-  const since = addDays(todaySydney(), -14);
 
   const [open, decided, groups] = await Promise.all([
     supabase
@@ -24,9 +43,10 @@ async function Content() {
       .is("decision", null),
     supabase
       .from("reports")
-      .select("target_type, target_id, target_author_name, target_snapshot, decision, decided_at, decider:members!reports_decided_by_fkey(display_name)")
+      .select(
+        "target_type, target_id, target_author_name, target_snapshot, decision, decided_at, steps, note, decider:members!reports_decided_by_fkey(display_name)",
+      )
       .not("decision", "is", null)
-      .gte("decided_at", since)
       .order("decided_at", { ascending: false })
       .limit(200),
     supabase.from("groups").select("id, name"),
@@ -58,8 +78,11 @@ async function Content() {
       decision: d.decision!,
       decided_at: d.decided_at!,
       decider: d.decider?.display_name ?? null,
+      steps: d.steps,
+      note: d.note,
     })),
-  );
+  ).slice(0, RECENT_DECISIONS);
+  const days = groupByDay(recent, todaySydney());
 
   return (
     <>
@@ -116,25 +139,51 @@ async function Content() {
 
       <section className="card" aria-labelledby="recent">
         <h2 id="recent">Recently decided</h2>
-        {recent.length === 0 ? (
-          <p className="m">No decisions in the last 14 days.</p>
+        {days.length === 0 ? (
+          <p className="m">No decisions yet.</p>
         ) : (
-          <ul className="list">
-            {recent.map((d) => (
-              <li key={d.key}>
-                <span className="grow">
-                  <span>
-                    <b>{d.decision}</b> · {d.kind} by {d.authorName}
-                    {d.count > 1 ? ` (${d.count} reports)` : ""}
-                  </span>
-                  <span className="m">
-                    {d.decider} · <time dateTime={d.decidedAt}>{whenShort(d.decidedAt)}</time>
-                  </span>
-                </span>
-              </li>
+          <div>
+            {days.map((day) => (
+              <Fragment key={day.day}>
+                <h3 className={styles.day}>{day.heading}</h3>
+                <ul className={styles.list}>
+                  {day.items.map((d) => (
+                    <li key={d.key} className={d.concern ? `${styles.row} ${styles.concern}` : styles.row}>
+                      <span className={styles.icon} aria-hidden="true">
+                        <Icon name={DECISION_ICON[d.outcome]} size={18} />
+                      </span>
+                      <span className={styles.body}>
+                        <span className={styles.sentence}>{d.sentence}</span>
+                        <span className="m">
+                          by {d.decider} · <time dateTime={d.decidedAt}>{timeShort(d.decidedAt)}</time>
+                          {d.count > 1 ? ` · ${d.count} reports` : ""}
+                        </span>
+                        {d.concern && (d.steps.length > 0 || d.note) && (
+                          <details className={styles.details}>
+                            <summary>Steps and note</summary>
+                            <div className={styles.record}>
+                              {d.steps.length > 0 && (
+                                <ul aria-label="Steps taken">
+                                  {d.steps.map((s) => (
+                                    <li key={s}>{s}</li>
+                                  ))}
+                                </ul>
+                              )}
+                              {d.note && <p>{d.note}</p>}
+                            </div>
+                          </details>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Fragment>
             ))}
-          </ul>
+          </div>
         )}
+        <p className={styles.more}>
+          <Link href="/leader/log?cat=reports" className="btn-link">See every decision in the action log</Link>
+        </p>
       </section>
 
       <p className="m">Every decision is saved in the action log. Reports and concern records are kept under the church’s child-safe rules, even if an account is deleted.</p>

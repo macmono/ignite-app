@@ -5,12 +5,16 @@ import { Icon, type IconName } from "@/components/icon";
 import { requireLeader } from "@/lib/auth";
 import { addDays, todaySydney } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
+import { leaderSignOut } from "../sign-in/actions";
 import { describeAction, describeActor } from "./_lib/action-log";
 import { countConsentDue, countReportItems, frequentReporters, whenShort } from "./_lib/reports";
+import styles from "./home.module.css";
 
 export const metadata: Metadata = { title: "Home" };
 
-type Tile = { n: number; label: string; href: "/leader/reports" | "/leader/prayer" | "/leader/people"; icon: IconName; urgent?: boolean };
+const LOG_ON_HOME = 8;
+
+type Tile = { n: number; short: string; label: string; href: "/leader/reports" | "/leader/prayer" | "/leader/people"; icon: IconName; urgent?: boolean };
 
 async function Content() {
   const me = await requireLeader();
@@ -35,7 +39,7 @@ async function Content() {
     supabase.from("members").select("id").eq("role", "youth"),
     supabase.from("consents").select("member_id, received_on"),
     supabase.rpc("join_code_status"),
-    supabase.from("audit_log").select("id, action, detail, actor_name, at").order("at", { ascending: false }).limit(10),
+    supabase.from("audit_log").select("id, action, detail, actor_name, at").order("at", { ascending: false }).limit(LOG_ON_HOME),
   ]);
 
   const { concerns, others } = countReportItems(reports.data ?? []);
@@ -45,11 +49,11 @@ async function Content() {
   const failed = [reports, recentReports, waiting, youth, consents, codes, log].some((r) => r.error);
 
   const tiles: Tile[] = [
-    { n: concerns, label: "Urgent welfare concerns", href: "/leader/reports", icon: "alert", urgent: concerns > 0 },
-    { n: others, label: "Reports to review", href: "/leader/reports", icon: "flag" },
-    { n: waiting.count ?? 0, label: "Prayer requests to check", href: "/leader/prayer", icon: "heart" },
-    { n: consentDue, label: "Consent forms due or lapsed", href: "/leader/people", icon: "calendar" },
-    { n: expired, label: "Expired join codes", href: "/leader/people", icon: "key" },
+    { n: concerns, short: "Urgent", label: "Urgent welfare concerns", href: "/leader/reports", icon: "alert", urgent: concerns > 0 },
+    { n: others, short: "Reports", label: "Reports to review", href: "/leader/reports", icon: "flag" },
+    { n: waiting.count ?? 0, short: "Prayer", label: "Prayer requests to check", href: "/leader/prayer", icon: "heart" },
+    { n: consentDue, short: "Consent", label: "Consent forms due or lapsed", href: "/leader/people", icon: "calendar" },
+    { n: expired, short: "Codes", label: "Expired join codes", href: "/leader/people", icon: "key" },
   ];
 
   return (
@@ -61,31 +65,30 @@ async function Content() {
         <h2 id="attn">Needs attention</h2>
         <div className="attention">
           {tiles.map((t) => (
-            <Link key={t.label} href={t.href} className={t.urgent ? "urgent" : undefined}>
-              <Icon name={t.icon} />
+            <Link key={t.label} href={t.href} className={t.n === 0 ? "zero" : t.urgent ? "urgent" : "busy"}>
+              <Icon name={t.icon} size={16} />
               <span className="n">{t.n}</span>
-              <span>{t.label}</span>
+              <span className="lab" aria-hidden="true">{t.short}</span>
+              <span className="sr-only">{t.label}</span>
             </Link>
           ))}
         </div>
         {frequent.map((p) => (
-          <div key={p.reporterId} className="card soft col" role="note">
-            <p className="row" style={{ fontWeight: 700 }}>
-              <Icon name="flag" /> {p.name} has made {p.count} reports since yesterday.
-            </p>
-            <p>
-              Each one hides what was reported straight away, until a leader looks at it. Check the reports are fair. If something’s
-              going on, a gentle chat with {p.name} might help.
-            </p>
-            <p>
-              <Link href="/leader/reports" className="btn-link">Review reports</Link>
-            </p>
-          </div>
+          <p key={p.reporterId} className={styles.notice} role="note">
+            <Icon name="flag" size={18} />
+            <span className={styles.noticeText}>
+              <b>{p.name}</b> has made {p.count} reports since yesterday. Check they’re fair; a gentle chat might help.
+            </span>
+            <Link href="/leader/reports" className={styles.noticeLink}>Review reports</Link>
+          </p>
         ))}
       </section>
 
       <section className="card" aria-labelledby="log">
-        <h2 id="log">Action log</h2>
+        <div className={styles.logHead}>
+          <h2 id="log">Action log</h2>
+          <Link href="/leader/log" className="btn-link">See all</Link>
+        </div>
         {(log.data ?? []).length === 0 ? (
           <p className="m">Nothing yet. Leader actions show here.</p>
         ) : (
@@ -100,8 +103,12 @@ async function Content() {
             ))}
           </ul>
         )}
-        <p className="m">Every leader decision is saved here.</p>
+        <p className="m">The latest {LOG_ON_HOME}. Every leader decision is saved in the full log, which you can search.</p>
       </section>
+
+      <form action={leaderSignOut} className={styles.signOut}>
+        <button className="btn-secondary"><Icon name="logout" /> Sign out</button>
+      </form>
     </>
   );
 }

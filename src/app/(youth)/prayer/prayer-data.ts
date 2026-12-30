@@ -22,7 +22,7 @@ export type PrayerCard = {
   hidden: boolean;
   authorName: string;
   groupName: string;
-  replies: { id: string; who: string; body: string }[];
+  replies: { id: string; who: string; body: string; edited: boolean }[];
   praying: { names: string[]; me: boolean; others: boolean };
 };
 
@@ -36,7 +36,7 @@ export async function toCards(supabase: Client, me: Youth, rows: Row[]): Promise
   const ids = rows.map((r) => r.id);
 
   const [replies, praying, groups] = await Promise.all([
-    supabase.from("prayer_replies").select("id, prayer_id, author_id, body, created_at").in("prayer_id", ids).order("created_at"),
+    supabase.from("prayer_replies").select("id, prayer_id, author_id, body, created_at, edited_at").in("prayer_id", ids).order("created_at"),
     supabase.from("prayer_praying").select("prayer_id, member_id").in("prayer_id", ids),
     supabase.from("groups").select("id, name"),
   ]);
@@ -80,7 +80,7 @@ export async function toCards(supabase: Client, me: Youth, rows: Row[]): Promise
       groupName,
       replies: replies.data
         .filter((x) => x.prayer_id === r.id)
-        .map((x) => ({ id: x.id, who: `${nameOf.get(x.author_id) ?? "A leader"} (leader)`, body: x.body })),
+        .map((x) => ({ id: x.id, who: `${nameOf.get(x.author_id) ?? "A leader"} (leader)`, body: x.body, edited: x.edited_at !== null })),
       praying: { names: names.sort((a, b) => a.localeCompare(b)), me: prayers.some((p) => p.member_id === me.memberId), others },
     };
   });

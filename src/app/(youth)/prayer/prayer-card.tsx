@@ -25,7 +25,7 @@ export function PrayerCardView({ card }: { card: PrayerCard }) {
         <p className="m row"><Icon name="clock" /> A leader will check this before all of Ignite sees it.</p>
       )}
       {card.replies.map((r) => (
-        <div key={r.id} className="reply"><p><b>{r.who}:</b> {r.body}</p></div>
+        <div key={r.id} className="reply"><p><b>{r.who}:</b> {r.body}{r.edited && <span className="m"> (edited)</span>}</p></div>
       ))}
       {card.mine ? (
         <>

@@ -3,8 +3,12 @@ import { describeAction, describeActor } from "./action-log";
 import {
   countConsentDue,
   countReportItems,
+  dayHeading,
+  decisionSentence,
   frequentReporters,
+  groupByDay,
   groupDecided,
+  timeShort,
   groupReports,
   monthsBefore,
   reportTag,
@@ -162,6 +166,61 @@ describe("groupDecided", () => {
     expect(out[0].decision).toBe("Concern recorded and closed");
     expect(out[0].decider).toBe("A leader");
     expect(out[1].count).toBe(2);
+  });
+
+  it("writes a short sentence and keeps the concern record", () => {
+    const base = { target_snapshot: "x", decider: "Josh M." };
+    const out = groupDecided([
+      { ...base, target_type: "post", target_id: "a", target_author_name: "Ella T.", decision: "closed", decided_at: "2026-12-30T02:00:00Z", steps: ["Tell the safeguarding lead today"], note: " Talked after youth " },
+      { ...base, target_type: "post", target_id: "a", target_author_name: "Ella T.", decision: "closed", decided_at: "2026-12-30T02:00:00Z", steps: null, note: null },
+      { ...base, target_type: "reply", target_id: "b", target_author_name: "Liam N.", decision: "removed", decided_at: "2026-12-30T01:00:00Z" },
+    ]);
+    expect(out[0]).toMatchObject({ sentence: "Closed a welfare concern about Ella T.", concern: true, count: 2, steps: ["Tell the safeguarding lead today"], note: "Talked after youth" });
+    expect(out[1]).toMatchObject({ sentence: "Removed a reply by Liam N.", concern: false, steps: [], note: "", outcome: "removed" });
+  });
+});
+
+describe("decisionSentence", () => {
+  it("says what happened in plain words", () => {
+    expect(decisionSentence("restored", "post", "Sam K.")).toBe("Restored Sam K.’s post");
+    expect(decisionSentence("removed", "reply", "Liam N.")).toBe("Removed a reply by Liam N.");
+    expect(decisionSentence("removed", "prayer", null)).toBe("Removed a prayer request by a deleted account");
+    expect(decisionSentence("restored", "reply", null)).toBe("Restored a reply from a deleted account");
+    expect(decisionSentence("closed", "prayer", "Ella T.")).toBe("Closed a welfare concern about Ella T.");
+    expect(decisionSentence("passed", "post", "Sam K.")).toBe("Passed Sam K.’s post to another leader");
+  });
+});
+
+describe("decisions by day", () => {
+  it("labels days in Sydney time", () => {
+    expect(dayHeading("2026-12-30", "2026-12-30")).toBe("Today");
+    expect(dayHeading("2026-12-29", "2026-12-30")).toBe("Yesterday");
+    expect(dayHeading("2026-12-28", "2026-12-30")).toBe("Mon 28 Dec");
+    expect(dayHeading("2025-12-28", "2026-01-02")).toBe("Sun 28 Dec 2025");
+    expect(dayHeading("2026-12-31", "2027-01-01")).toBe("Yesterday");
+  });
+
+  it("formats the time in Sydney", () => {
+    expect(timeShort("2026-12-30T08:27:00Z")).toBe("7:27 pm"); // AEDT, UTC+11
+    expect(timeShort("2026-06-30T00:05:00Z")).toBe("10:05 am"); // AEST, UTC+10
+  });
+
+  it("groups newest-first decisions by Sydney day", () => {
+    const item = (decidedAt: string) => ({ ...groupDecided([{ target_type: "post", target_id: decidedAt, target_author_name: "Sam K.", target_snapshot: "x", decision: "restored", decided_at: decidedAt, decider: "Josh M." }])[0] });
+    const days = groupByDay(
+      [
+        item("2026-12-30T08:00:00Z"), // 7 pm 30 Dec
+        item("2026-12-29T14:00:00Z"), // 1 am 30 Dec in Sydney
+        item("2026-12-29T12:00:00Z"), // 11 pm 29 Dec
+        item("2026-12-27T01:00:00Z"),
+      ],
+      "2026-12-30",
+    );
+    expect(days.map((d) => [d.heading, d.items.length])).toEqual([
+      ["Today", 2],
+      ["Yesterday", 1],
+      ["Sun 27 Dec", 1],
+    ]);
   });
 });
 
