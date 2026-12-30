@@ -23,7 +23,8 @@ export async function requireYouth(): Promise<Youth> {
 
   const { data: me } = await supabase
     .from("members")
-    .select("id, role, first_name, display_name, group_id, groups(name)")
+    // Name the foreign key: members and groups are also linked through group_leaders.
+    .select("id, role, first_name, display_name, group_id, groups!members_group_id_fkey(name)")
     .eq("auth_user_id", auth.user.id)
     .maybeSingle();
   if (!me) redirect("/sign-in");
