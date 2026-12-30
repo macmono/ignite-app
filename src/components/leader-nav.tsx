@@ -7,7 +7,7 @@ import { Icon, type IconName } from "./icon";
 // Five tabs fit a phone's bottom bar. A sixth feature should open from Home (like the Action log)
 // or from one of these sections, rather than squeezing in a sixth tab.
 const LINKS: { href: string; label: string; icon: IconName; also?: string[] }[] = [
-  { href: "/leader", label: "Home", icon: "home", also: ["/leader/log"] },
+  { href: "/leader", label: "Home", icon: "home", also: ["/leader/log", "/leader/campfire"] },
   { href: "/leader/plan", label: "Plan", icon: "calendar" },
   { href: "/leader/reports", label: "Reports", icon: "flag" },
   { href: "/leader/people", label: "People", icon: "users", also: ["/leader/groups"] },

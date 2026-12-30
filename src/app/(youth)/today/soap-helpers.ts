@@ -2,37 +2,64 @@ import { z } from "zod";
 
 export type Step = { letter: string; title: string; prompt: string; notebook: string; questions: [string, string, string] };
 
-// Wording from the prototype's STEPS.
+// Wording from the prototype's STEPS. The questions fit each step: Scripture = reading and
+// choosing a verse, Observation = what the text says, Application = what it means for my week,
+// Prayer = answering God.
 export const STEPS: Step[] = [
   {
     letter: "S",
     title: "Scripture",
     prompt: "Read it slowly, twice. Tap the verse that stands out to you.",
     notebook: "Copy that verse out by hand.",
-    questions: ["Which word or idea repeats?", "Who is speaking, and to whom?", "Read it aloud. What did you notice this time?"],
+    questions: [
+      "Read it out loud. Which words stand out this time?",
+      "Which verse would you most like to remember this week?",
+      "Is there a word or line you don’t get? Mark it to ask a leader.",
+    ],
   },
   {
     letter: "O",
     title: "Observation",
     prompt: "What is actually going on here?",
     notebook: "Write two things you notice.",
-    questions: ["What does it tell you about God?", "Is there a command or a promise?", "What comes just before and after it?"],
+    questions: [
+      "Who is speaking, who are they talking to, and where are they?",
+      "Which words or ideas repeat? Is there a command or a promise?",
+      "What happens just before and just after your verse?",
+    ],
   },
   {
     letter: "A",
     title: "Application",
     prompt: "What does it mean for your week?",
     notebook: "Write one thing you will do, and when.",
-    questions: ["What are you worried about right now?", "Is there something to start or stop?", "Who could you encourage?"],
+    questions: [
+      "What does this show you about God, and how does that change your week?",
+      "Is there something to start, stop or keep doing?",
+      "Who could you encourage or help this week?",
+    ],
   },
   {
     letter: "P",
     title: "Prayer",
     prompt: "Talk to God about what you wrote.",
     notebook: "Write a short prayer in your own words.",
-    questions: ["What can you thank God for?", "What do you need help with?", "Who else needs prayer?"],
+    questions: [
+      "What can you thank God for in this reading?",
+      "What’s worrying you? Tell God and ask for help.",
+      "Who else could you pray for today?",
+    ],
   },
 ];
+
+export type Nudge = { text: string; fromLeaders: boolean };
+
+/** The questions for a step: the leaders' question for the day first (if any), then the step's own. */
+export function nudgesFor(step: Step, leaderQuestion?: string | null): Nudge[] {
+  const own = step.questions.map((text) => ({ text, fromLeaders: false }));
+  const q = leaderQuestion?.trim();
+  return q ? [{ text: q, fromLeaders: true }, ...own] : own;
+}
 
 export const STARTERS = ["God is…", "This week I will…", "I’m thankful for…", "A question I have…"] as const;
 
@@ -47,6 +74,17 @@ export function togglePick(picked: number[], n: number): number[] {
 export function versesToQuote<T extends { n: number }>(verses: T[], picked: number[]): T[] {
   const chosen = verses.filter((v) => picked.includes(v.n));
   return chosen.length ? chosen : verses;
+}
+
+/** True when someone picked some verses but not all: then they can open the whole passage. */
+export function canShowWhole(verses: { n: number }[], picked: number[]): boolean {
+  const chosen = verses.filter((v) => picked.includes(v.n)).length;
+  return chosen > 0 && chosen < verses.length;
+}
+
+/** Every verse of the passage, each marked with whether it was picked. */
+export function markChosen<T extends { n: number }>(verses: T[], picked: number[]): (T & { chosen: boolean })[] {
+  return verses.map((v) => ({ ...v, chosen: picked.includes(v.n) }));
 }
 
 /** Puts a starter at the front of the post, replacing any starter already there. */

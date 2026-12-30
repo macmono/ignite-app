@@ -6,10 +6,10 @@ import { parseReference, type ParsedRef, type Verse } from "@/lib/bible";
 import { fetchNiv, TRANSLATION } from "@/lib/scripture";
 import { todaySydney, weekDays } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { dayMonth, parseWeekChoice, planWeekStart, youthNightSchema } from "./plan-helpers";
+import { dayMonth, dayQuestionSchema, parseWeekChoice, planLogDetail, planWeekStart, youthNightSchema } from "./plan-helpers";
 
 export type PlanState = {
-  /** Field name → message. Field names: "ref-YYYY-MM-DD", "challenge", "talk", "form". */
+  /** Field name → message. Field names: "ref-YYYY-MM-DD", "q-YYYY-MM-DD", "challenge", "talk", "form". */
   errors?: Record<string, string>;
   values?: Record<string, string>;
   saved?: string;
@@ -27,12 +27,24 @@ export async function savePlan(_prev: PlanState, formData: FormData): Promise<Pl
     challenge: String(formData.get("challenge") ?? ""),
     talk: String(formData.get("talk") ?? ""),
   };
-  for (const d of days) values[`ref-${d}`] = String(formData.get(`ref-${d}`) ?? "");
+  for (const d of days) {
+    values[`ref-${d}`] = String(formData.get(`ref-${d}`) ?? "");
+    values[`q-${d}`] = String(formData.get(`q-${d}`) ?? "");
+  }
 
   const errors: Record<string, string> = {};
   const youthNight = youthNightSchema.safeParse({ challenge: values.challenge, talk: values.talk });
   if (!youthNight.success) {
     for (const issue of youthNight.error.issues) errors[String(issue.path[0])] ??= issue.message;
+  }
+
+  // Each day's optional question. It only shows with a passage, so a question needs one.
+  const questions = new Map<string, string | null>();
+  for (const d of days) {
+    const q = dayQuestionSchema.safeParse(values[`q-${d}`]);
+    if (!q.success) errors[`q-${d}`] = q.error.issues[0]?.message ?? "Check the question.";
+    else if (q.data && !values[`ref-${d}`].trim()) errors[`q-${d}`] = "Add a passage for this day, or clear the question.";
+    else questions.set(d, q.data);
   }
 
   // 1. Check every reference.
@@ -80,6 +92,7 @@ export async function savePlan(_prev: PlanState, formData: FormData): Promise<Pl
   const rows = days.map((day) => ({
     day,
     passage_ref: refs.get(day)?.ref ?? null,
+    question: refs.get(day) ? (questions.get(day) ?? null) : null,
     challenge,
     talk,
     updated_by: leader.memberId,
@@ -88,13 +101,15 @@ export async function savePlan(_prev: PlanState, formData: FormData): Promise<Pl
   const { error: planError } = await supabase.from("reading_plan").upsert(rows, { onConflict: "day" });
   if (planError) return { errors: { form: "Couldn’t save the plan. Try again." }, values, at };
 
-  const count = rows.filter((r) => r.passage_ref).length;
   await supabase.rpc("log_plan_change", {
-    p_detail: `Set the plan for the week of ${dayMonth(days[0])}: ${count} ${count === 1 ? "passage" : "passages"}`,
+    p_detail: planLogDetail(dayMonth(days[0]), rows.filter((r) => r.passage_ref).length, rows.filter((r) => r.question).length),
   });
 
   refresh();
   const savedValues: Record<string, string> = { ...values, challenge: challenge ?? "", talk: talk ?? "" };
-  for (const d of days) savedValues[`ref-${d}`] = refs.get(d)?.ref ?? "";
+  for (const r of rows) {
+    savedValues[`ref-${r.day}`] = r.passage_ref ?? "";
+    savedValues[`q-${r.day}`] = r.question ?? "";
+  }
   return { saved: `Saved the week of ${dayMonth(days[0])}. Youth see it straight away.`, values: savedValues, at };
 }

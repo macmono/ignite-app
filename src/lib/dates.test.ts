@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, ago, dayHeading, longDay, timeSydney, todaySydney, weekDays, weekStart } from "./dates";
+import { addDays, ago, dayHeading, isIsoDate, longDay, timeSydney, todaySydney, weekDays, weekdayName, weekStart } from "./dates";
 
 describe("dates", () => {
   it("uses Sydney time for today", () => {
@@ -20,6 +20,19 @@ describe("dates", () => {
 
   it("formats a long day", () => {
     expect(longDay("2026-12-30")).toBe("Wednesday 30 December");
+    expect(weekdayName("2026-12-28")).toBe("Monday");
+  });
+
+  it("knows a real YYYY-MM-DD date", () => {
+    expect(isIsoDate("2026-12-28")).toBe(true);
+    expect(isIsoDate("2028-02-29")).toBe(true);
+    expect(isIsoDate("2027-02-29")).toBe(false);
+    expect(isIsoDate("2026-13-01")).toBe(false);
+    expect(isIsoDate("2026-1-5")).toBe(false);
+    expect(isIsoDate("2026-12-28T00:00:00Z")).toBe(false);
+    expect(isIsoDate(" 2026-12-28")).toBe(false);
+    expect(isIsoDate(["2026-12-28"])).toBe(false);
+    expect(isIsoDate(undefined)).toBe(false);
   });
 
   it("says Today and Yesterday", () => {

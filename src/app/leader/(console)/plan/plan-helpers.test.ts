@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, dayMonth, parseWeekChoice, planWeekStart, versePreview, youthNightSchema } from "./plan-helpers";
+import {
+  dayLabel,
+  dayMonth,
+  dayQuestionSchema,
+  parseWeekChoice,
+  planLogDetail,
+  planWeekStart,
+  versePreview,
+  youthNightSchema,
+} from "./plan-helpers";
 
 describe("plan helpers", () => {
   it("picks this week or next week, starting Monday", () => {
@@ -25,6 +34,19 @@ describe("plan helpers", () => {
     expect(versePreview({ n: 9, text: "Be strong." })).toBe("9 Be strong.");
     const long = versePreview({ n: 6, text: "Be anxious for nothing, but in everything, by prayer and petition, with thanksgiving, present your requests to God." }, 40);
     expect(long).toBe("6 Be anxious for nothing, but in…");
+  });
+
+  it("checks a day's question", () => {
+    expect(dayQuestionSchema.parse("  What is Jesus asking Peter?  ")).toBe("What is Jesus asking Peter?");
+    expect(dayQuestionSchema.parse("   ")).toBeNull();
+    expect(dayQuestionSchema.safeParse("x".repeat(140)).success).toBe(true);
+    expect(dayQuestionSchema.safeParse("x".repeat(141)).success).toBe(false);
+  });
+
+  it("describes a saved week for the log", () => {
+    expect(planLogDetail("28 December", 5, 0)).toBe("Set the plan for the week of 28 December: 5 passages");
+    expect(planLogDetail("28 December", 1, 1)).toBe("Set the plan for the week of 28 December: 1 passage, 1 question");
+    expect(planLogDetail("28 December", 0, 2)).toBe("Set the plan for the week of 28 December: 0 passages, 2 questions");
   });
 
   it("checks the youth-night fields", () => {

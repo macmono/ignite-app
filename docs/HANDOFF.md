@@ -69,6 +69,13 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 - **Prayer (leader):** sections To check, Leaders only, and All groups (pray along, reply). Leaders can edit or delete their own replies, shown as "(edited)" to youth; the earlier text is kept in the action log.
 - Database tests: 46. Unit tests: 157.
 
+## Reading and campfire (31 December 2026)
+
+- **SOAP:** leaders can add an optional "Question for today" per day in Plan (`reading_plan.question`). It shows first, as "From your leaders", under "Need a nudge? Try a question". The general questions now fit their steps. Steps O, A and P can show the whole passage with the chosen verse highlighted.
+- **Catch-up:** past days this week (Monday to yesterday) in My week open `/today/read?day=…`, and finishing marks that day. The database allows any day this week, plus yesterday.
+- **Campfire:** `campfire_week()` returns only a fire size (0–3) per active group with joined youth, plus Ignite. There are no counts or names, and groups stay in their usual order. Every group shows its fire, whatever its size (the owner's choice). The fire card on Today links to `/campfire`; leaders reach `/leader/campfire` from Home.
+- Database tests: 59. Unit tests: 179.
+
 ## Known small gaps
 
 - The "From February" features in the roadmap aren't built: campfire bar, earlier weeks, dark mode, reminders, archive search, per-group weekly totals.

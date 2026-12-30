@@ -28,6 +28,18 @@ export function weekDays(day: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
+/** True for a real calendar date written "YYYY-MM-DD" (not "2026-02-30", not "2026-1-5"). */
+export function isIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/** "Monday" for a "YYYY-MM-DD" date. */
+export function weekdayName(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "long" });
+}
+
 /** "Wednesday 30 December" */
 export function longDay(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });

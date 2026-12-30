@@ -21,7 +21,7 @@ async function Plan({ searchParams }: { searchParams: PageProps<"/leader/plan">[
   const supabase = await supabaseServer();
   const { data: plan } = await supabase
     .from("reading_plan")
-    .select("day, passage_ref, challenge, talk")
+    .select("day, passage_ref, question, challenge, talk")
     .gte("day", days[0])
     .lte("day", days[6]);
   const byDay = new Map((plan ?? []).map((p) => [p.day, p]));
@@ -33,7 +33,14 @@ async function Plan({ searchParams }: { searchParams: PageProps<"/leader/plan">[
 
   const planDays: PlanDay[] = days.map((day) => {
     const ref = byDay.get(day)?.passage_ref ?? "";
-    return { day, label: dayLabel(day), isToday: day === today, ref, preview: ref ? firstVerse.get(ref) ?? null : null };
+    return {
+      day,
+      label: dayLabel(day),
+      isToday: day === today,
+      ref,
+      question: byDay.get(day)?.question ?? "",
+      preview: ref ? firstVerse.get(ref) ?? null : null,
+    };
   });
   const withYouthNight = (plan ?? []).find((p) => p.challenge || p.talk);
 

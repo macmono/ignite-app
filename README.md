@@ -47,8 +47,8 @@ Not built (From February in the roadmap): group campfire bar, earlier weeks, dar
 
 | Command | What | Result on 30 Dec |
 |---------|------|------------------|
-| `npm test` | 157 unit tests (codes, join lock, Bible backoff, validation, dates, Bible references, feeds, reports, prayer rules) | pass |
-| `npm run test:db` | 46 database access-rule tests against the linked project, rolled back | pass |
+| `npm test` | 179 unit tests (codes, join lock, Bible backoff, validation, dates, Bible references, feeds, reports, prayer rules) | pass |
+| `npm run test:db` | 59 database access-rule tests against the linked project, rolled back | pass |
 | `npm run demo:seed` then `npm run build` then `npm run e2e` then `npm run demo:clean` | 10 end-to-end flows on a phone-sized browser (join, SOAP, share, praying, report and restore, welfare concern, all-of-Ignite prayer, Me, 375 px layout, delete account, install) | pass |
 
 Demo accounts (`npm run demo:seed`) are four youth and one leader with a test authenticator; logins go to `.demo-secrets.json` (git-ignored). `npm run demo:code` prints the demo leader's current code. Always run `npm run demo:clean` afterwards.

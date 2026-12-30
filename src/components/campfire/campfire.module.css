@@ -1,0 +1,22 @@
+/* Campfire page and card. Shared classes (card, soft, tag, m) come from globals.css. */
+.ignite { align-items: center; text-align: center; }
+.words { font-family: var(--font-display), system-ui, sans-serif; font-weight: 600; font-size: 20px; color: var(--ink-strong); }
+
+.groups {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px;
+}
+.groups li {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface); border: 1px solid var(--edge); border-radius: 16px; padding: 10px 12px;
+}
+.groups li.mine { border: 2px solid var(--ink); background: var(--soft); }
+.text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1; }
+.name { overflow-wrap: anywhere; }
+.yours { margin-top: 2px; }
+
+/* Today card */
+.card { flex-direction: row; align-items: center; gap: 14px; }
+.cardText { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.cardTitle { font-size: 18px; }
+.cardLink { padding: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }

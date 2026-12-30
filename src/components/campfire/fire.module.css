@@ -1,0 +1,54 @@
+/* Campfire artwork. Colours come from the Warm Sunrise tokens in globals.css. */
+.fire {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.small { width: 64px; height: 64px; }
+.large { width: min(220px, 60vw); height: auto; margin: 0 auto; }
+
+/* Flames: deep red-orange outside, gold inside, pale cream at the heart. */
+.outer { fill: #c4502a; fill: color-mix(in srgb, var(--alert) 70%, var(--accent)); }
+.middle { fill: #e8933f; fill: color-mix(in srgb, var(--alert) 30%, var(--accent)); }
+.inner { fill: var(--accent); }
+
+.glow { fill: var(--accent); }
+
+.logs rect { fill: var(--ink); stroke: var(--ink-strong); stroke-width: 2; }
+.ring { fill: var(--edge); stroke: var(--ink-strong); stroke-width: 1.5; }
+
+.embers circle { fill: var(--accent); animation: ember 2.4s ease-in-out infinite; }
+.embers circle:nth-child(2n) { fill: #c4502a; fill: color-mix(in srgb, var(--alert) 60%, var(--accent)); animation-delay: -1.2s; }
+
+.sparks circle { fill: var(--accent); animation: spark 3s ease-in infinite; }
+.sparks circle:nth-child(2n) { animation-delay: -1.5s; }
+.sparks circle:nth-child(3n) { animation-delay: -0.7s; }
+
+/* A gentle flicker: the flame sways and breathes from its base. */
+.flicker {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 2.2s ease-in-out infinite;
+}
+.slow { animation-duration: 2.9s; animation-delay: -0.8s; }
+.late { animation-duration: 2.6s; animation-delay: -1.6s; }
+
+@keyframes flicker {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  25% { transform: scale(0.98, 1.04) skewX(-1.5deg); }
+  50% { transform: scale(1.02, 0.97) skewX(1deg); }
+  75% { transform: scale(0.99, 1.03) skewX(1.5deg); }
+}
+@keyframes ember {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@keyframes spark {
+  0% { opacity: 0; transform: translateY(14px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flicker, .embers circle, .sparks circle { animation: none; }
+}

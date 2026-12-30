@@ -5,17 +5,42 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { FumsView } from "@/components/fums-view";
 import { Icon } from "@/components/icon";
 import type { Verse } from "@/lib/bible";
-import { applyStarter, CONSENT_PAUSED, currentStarter, STARTERS, STEPS, togglePick, versesToQuote } from "../soap-helpers";
+import {
+  applyStarter,
+  canShowWhole,
+  CONSENT_PAUSED,
+  currentStarter,
+  markChosen,
+  nudgesFor,
+  STARTERS,
+  STEPS,
+  togglePick,
+  versesToQuote,
+} from "../soap-helpers";
 import styles from "../today.module.css";
 import { markRead, sharePost, type ShareState } from "./actions";
 
-type Props = { passageRef: string; verses: Verse[]; fumsToken: string | null; firstName: string; groupName: string; canPost: boolean };
+type Props = {
+  /** The day being read ("YYYY-MM-DD"): today, or an earlier day this week when catching up. */
+  day: string;
+  /** "Monday" when catching up on an earlier day; null for today's reading. */
+  dayName: string | null;
+  passageRef: string;
+  verses: Verse[];
+  fumsToken: string | null;
+  /** The leaders' question for the day, if they set one. */
+  question: string | null;
+  firstName: string;
+  groupName: string;
+  canPost: boolean;
+};
 
 // The verses someone picks stay in this component's state: they are never sent anywhere.
-export function Soap({ passageRef, verses, fumsToken, firstName, groupName, canPost }: Props) {
+export function Soap({ day, dayName, passageRef, verses, fumsToken, question, firstName, groupName, canPost }: Props) {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number[]>([]);
   const [stuck, setStuck] = useState(false);
+  const [whole, setWhole] = useState(false);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -36,21 +61,28 @@ export function Soap({ passageRef, verses, fumsToken, firstName, groupName, canP
   const finish = () =>
     start(async () => {
       setError(null);
-      const r = await markRead();
+      const r = await markRead(day);
       if (r.ok) {
         moved.current = true;
         setFinished(true);
       } else setError(r.error);
     });
 
-  if (finished) return <Done firstName={firstName} groupName={groupName} canPost={canPost} headingRef={heading} />;
+  if (finished) return <Done dayName={dayName} firstName={firstName} groupName={groupName} canPost={canPost} headingRef={heading} />;
 
   const s = STEPS[step];
-  const quoted = versesToQuote(verses, picked);
+  const nudges = nudgesFor(s, question);
+  const leaderNudge = nudges.find((n) => n.fromLeaders);
+  const ownNudges = nudges.filter((n) => !n.fromLeaders);
+  const wholeToggle = canShowWhole(verses, picked);
+  const showWhole = wholeToggle && whole;
+  const shown = showWhole ? markChosen(verses, picked) : versesToQuote(verses, picked).map((v) => ({ ...v, chosen: false }));
+  const pickedCount = picked.filter((n) => verses.some((v) => v.n === n)).length;
 
   return (
     <>
       <Link href="/today" className="btn-link row"><Icon name="back" /> Save for later</Link>
+      {dayName && <p><span className="tag warn">Catching up: {dayName}’s reading</span></p>}
       {/* Reports one view of the licensed text to API.Bible per visit, not per step. */}
       <FumsView token={fumsToken} />
 
@@ -92,12 +124,29 @@ export function Soap({ passageRef, verses, fumsToken, firstName, groupName, canP
           </p>
         </div>
       ) : (
-        <blockquote className="quote">
-          {quoted.map((v) => (
-            <span key={v.n}><b>{v.n}</b> {v.text} </span>
-          ))}
-          <span className="m">NIV</span>
-        </blockquote>
+        <>
+          <blockquote className="quote" id="passage-quote">
+            {shown.map((v) =>
+              v.chosen ? (
+                <mark key={v.n} className={styles.chosen}><b>{v.n}</b> {v.text} </mark>
+              ) : (
+                <span key={v.n}><b>{v.n}</b> {v.text} </span>
+              ),
+            )}
+            <span className="m">NIV</span>
+          </blockquote>
+          {wholeToggle && (
+            <button
+              type="button"
+              className="btn-link"
+              aria-expanded={showWhole}
+              aria-controls="passage-quote"
+              onClick={() => setWhole((w) => !w)}
+            >
+              {showWhole ? (pickedCount > 1 ? "Show just my verses" : "Show just my verse") : "Show the whole passage"}
+            </button>
+          )}
+        </>
       )}
 
       <div className="card soft">
@@ -106,12 +155,18 @@ export function Soap({ passageRef, verses, fumsToken, firstName, groupName, canP
       </div>
 
       <button type="button" className="btn-secondary" aria-expanded={stuck} aria-controls="stuck-questions" onClick={() => setStuck((v) => !v)}>
-        <Icon name="bulb" /> Stuck? Try a question
+        <Icon name="bulb" /> Need a nudge? Try a question
       </button>
       {stuck && (
         <div className="card" id="stuck-questions">
+          {leaderNudge && (
+            <div className={styles.leaderQuestion}>
+              <p className="m row"><Icon name="users" size={18} /> <span>From your leaders</span></p>
+              <p>{leaderNudge.text}</p>
+            </div>
+          )}
           <ul className={styles.questions}>
-            {s.questions.map((q) => <li key={q}>{q}</li>)}
+            {ownNudges.map((q) => <li key={q.text}>{q.text}</li>)}
           </ul>
         </div>
       )}
@@ -130,7 +185,19 @@ export function Soap({ passageRef, verses, fumsToken, firstName, groupName, canP
   );
 }
 
-function Done({ firstName, groupName, canPost, headingRef }: { firstName: string; groupName: string; canPost: boolean; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
+function Done({
+  dayName,
+  firstName,
+  groupName,
+  canPost,
+  headingRef,
+}: {
+  dayName: string | null;
+  firstName: string;
+  groupName: string;
+  canPost: boolean;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
+}) {
   const [state, action, pending] = useActionState<ShareState, FormData>(sharePost, {});
   const [text, setText] = useState("");
   const starter = currentStarter(text);
@@ -141,7 +208,9 @@ function Done({ firstName, groupName, canPost, headingRef }: { firstName: string
       <div className={styles.celebrate}>
         <div className={styles.burst} aria-hidden="true"><Icon name="flame" size={54} /></div>
         <h1 ref={headingRef} tabIndex={-1}>You did it, {firstName}!</h1>
-        <p className="m">S · O · A · P done. Only today’s date is saved. Your notebook stays yours.</p>
+        <p className="m">
+          S · O · A · P done. Only {dayName ? `${dayName}’s` : "today’s"} date is saved. Your notebook stays yours.
+        </p>
       </div>
 
       {!canPost ? (

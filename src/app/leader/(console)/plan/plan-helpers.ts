@@ -49,3 +49,14 @@ export const youthNightSchema = z.object({
   challenge: optionalText(140, "challenge"),
   talk: optionalText(240, "talk line"),
 });
+
+/** A day's optional "Question for today": up to 140 characters, blank means none. */
+export const dayQuestionSchema = optionalText(140, "question");
+
+/** The log line for a saved week: "Set the plan for the week of 28 December: 5 passages, 2 questions". */
+export function planLogDetail(weekOf: string, passages: number, questions: number): string {
+  const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
+  const parts = [plural(passages, "passage")];
+  if (questions > 0) parts.push(plural(questions, "question"));
+  return `Set the plan for the week of ${weekOf}: ${parts.join(", ")}`;
+}

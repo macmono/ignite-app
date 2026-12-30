@@ -16,3 +16,16 @@
 .questions { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .stepDots button { cursor: pointer; color: inherit; }
 .verses { display: flex; flex-direction: column; gap: 8px; }
+
+/* The leaders' question for the day, shown first in "Need a nudge?". */
+.leaderQuestion { background: var(--soft); border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
+.leaderQuestion p { margin: 0; }
+.leaderQuestion p:last-child { font-weight: 700; }
+
+/* Whole passage: the verses someone picked stay highlighted. */
+.chosen { background: var(--soft); color: inherit; border-radius: 6px; padding: 1px 2px; box-shadow: inset 0 -3px 0 var(--accent); }
+
+/* My week: earlier days this week that can still be caught up on. */
+.catchUp { color: inherit; text-decoration: none; display: block; min-height: 44px; border-radius: 12px; }
+.catchUp :global(.day) { border: 2px dashed var(--ink); }
+.catchUp:hover :global(.day) { background: var(--soft); }

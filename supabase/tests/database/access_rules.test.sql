@@ -2,7 +2,7 @@
 -- Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(59);
 
 -- Fixtures (inserted as the database owner, so RLS doesn't apply here)
 insert into auth.users (id, email) values
@@ -236,6 +236,80 @@ select throws_ok(
 select throws_ok(
   $$select public.restore_group((select id from public.groups where name = 'Linda C’s Group' and archived_at is not null))$$,
   '23505', null, 'A retired group can''t come back while its name is in use');
+
+-- ---------------------------------------------------------------------------
+-- Campfire (migration 20261231040000_campfire). 10 tests.
+-- Grace (the only young person in Year 9) has read every day so far this week;
+-- nobody in Year 10 has. The empty 'Linda C’s Group' from above has no fire.
+-- ---------------------------------------------------------------------------
+reset role;
+insert into public.reading_days (member_id, day)
+select 'c2222222-2222-2222-2222-222222222222', d::date
+from generate_series(
+  public.today_sydney() - (extract(isodow from public.today_sydney())::int - 1),
+  public.today_sydney(), interval '1 day') d;
+
+select pg_temp.act_as('a1111111-1111-1111-1111-111111111111', 'aal1');
+set local role authenticated;
+select is((select group_id from public.campfire_week() where is_mine), 'b1000000-0000-0000-0000-000000000010'::uuid,
+  'A young person''s own group is marked as theirs on the campfire');
+select is((select count(*)::int from public.campfire_week() where is_mine), 1,
+  'Only one group is marked as theirs');
+select is((select count(*)::int from public.campfire_week() where group_id is null and group_name = 'Ignite'), 1,
+  'The campfire includes one Ignite-wide fire');
+select is((select count(*)::int from public.campfire_week() where group_name like 'Linda%'), 0,
+  'A group with nobody in it has no fire');
+select is((select level from public.campfire_week() where group_id = 'b1000000-0000-0000-0000-000000000009'), 3::smallint,
+  'Reading every day this week makes a blazing fire');
+select is((select level from public.campfire_week() where group_id = 'b1000000-0000-0000-0000-000000000010'), 0::smallint,
+  'A group where nobody has read yet still shows embers');
+select is(
+  -- Only this test's own groups: the linked project also has real groups.
+  (select array_agg(group_id::text) from public.campfire_week()
+    where group_id in ('b1000000-0000-0000-0000-000000000009', 'b1000000-0000-0000-0000-000000000010')),
+  array['b1000000-0000-0000-0000-000000000010', 'b1000000-0000-0000-0000-000000000009'],
+  'Groups come in their normal order, never sorted by fire size');
+
+reset role;
+select pg_temp.act_as('a9999999-9999-9999-9999-999999999999', 'aal2');
+set local role authenticated;
+select is((select count(*)::int from public.campfire_week() where is_mine), 0,
+  'A leader sees the campfire with no group marked as theirs');
+
+reset role;
+select set_config('request.jwt.claims', '', true);
+set local role anon;
+select throws_ok($$select * from public.campfire_week()$$, '42501', null,
+  'Nobody signed out can see the campfire');
+
+reset role;
+select is(
+  (select proargnames from pg_proc where oid = 'public.campfire_week()'::regprocedure),
+  array['group_id', 'group_name', 'sort', 'level', 'is_mine'],
+  'The campfire returns only group, name, order, size and "mine": no counts or names of people');
+
+-- ---------------------------------------------------------------------------
+-- Catching up on readings (migration 20261231030000_reading_question_catchup). 3 tests.
+-- A reading can be saved for Monday of this week up to today, or yesterday (a late
+-- Sunday night). Written so it passes on any day of the week: on a Monday, "Monday of
+-- this week" is today, and "last week" is two days ago.
+-- ---------------------------------------------------------------------------
+reset role;
+select pg_temp.act_as('a1111111-1111-1111-1111-111111111111', 'aal1');
+set local role authenticated;
+select lives_ok(
+  $$insert into public.reading_days (member_id, day)
+    values ('c1111111-1111-1111-1111-111111111111', date_trunc('week', public.today_sydney()::timestamp)::date)$$,
+  'Youth can mark a reading from earlier this week (Monday)');
+select throws_ok(
+  $$insert into public.reading_days (member_id, day)
+    values ('c1111111-1111-1111-1111-111111111111',
+            least(date_trunc('week', public.today_sydney()::timestamp)::date, public.today_sydney() - 1) - 1)$$,
+  '42501', null, 'Youth cannot mark a reading from last week (before Monday and before yesterday)');
+select throws_ok(
+  $$insert into public.reading_days (member_id, day)
+    values ('c1111111-1111-1111-1111-111111111111', public.today_sydney() + 1)$$,
+  '42501', null, 'Youth cannot mark tomorrow''s reading');
 
 reset role;
 select * from finish();

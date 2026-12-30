@@ -5,7 +5,7 @@ import { Icon } from "@/components/icon";
 import { savePlan, type PlanState } from "./actions";
 import styles from "./plan.module.css";
 
-export type PlanDay = { day: string; label: string; isToday: boolean; ref: string; preview: string | null };
+export type PlanDay = { day: string; label: string; isToday: boolean; ref: string; question: string; preview: string | null };
 
 type Props = { week: "this" | "next"; weekOf: string; days: PlanDay[]; challenge: string; talk: string };
 
@@ -24,10 +24,12 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
         <p className="m">
           Type a reference like “Philippians 4:6–7”, “Psalm 23” or “John 15:4-5”. One chapter at most, up to 30 verses.
           Leave a day blank for a catch-up day. Text is the New International Version (NIV), through API.Bible.
+          A question for the day is optional: youth see it first, marked “From your leaders”, when they want a nudge.
         </p>
         <ul className={styles.days}>
           {days.map((d) => {
             const name = `ref-${d.day}`;
+            const qName = `q-${d.day}`;
             return (
               <li key={d.day} className={`${styles.day} ${d.isToday ? styles.today : ""}`}>
                 <label htmlFor={name}>
@@ -50,6 +52,18 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
                   ) : d.preview && value(name, d.ref) === d.ref ? (
                     <p className={`m ${styles.preview}`}>{d.preview} <span>NIV</span></p>
                   ) : null}
+                  <label htmlFor={qName} className={styles.questionLabel}>Question for today (optional)</label>
+                  <input
+                    id={qName}
+                    name={qName}
+                    className={`field ${styles.question}`}
+                    defaultValue={value(qName, d.question)}
+                    placeholder="Like “What surprises you about Jesus here?”"
+                    autoComplete="off"
+                    maxLength={140}
+                    {...errorProps(qName)}
+                  />
+                  {errors[qName] && <p id={`${qName}-error`} className="error" role="alert">{errors[qName]}</p>}
                 </div>
               </li>
             );

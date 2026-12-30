@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
+import { CampfireCard } from "@/components/campfire/campfire-card";
 import { requireYouth } from "@/lib/auth";
-import { longDay } from "@/lib/dates";
+import { longDay, weekdayName } from "@/lib/dates";
 import { Brand } from "../../brand";
+import { catchUpHref } from "./reading-days";
 import { STEPS } from "./soap-helpers";
 import { loadToday } from "./today-data";
 import styles from "./today.module.css";
@@ -55,18 +57,36 @@ async function Today() {
       <section className="card" aria-labelledby="week-heading">
         <h2 id="week-heading">My week</h2>
         <div className="week">
-          {t.week.map((d, i) => (
-            <div key={d.day}>
-              <div className={`day${d.read ? " read" : ""}${d.isToday ? " today" : ""}`}>
-                {d.read && <Icon name="flame" size={18} />}
+          {t.week.map((d, i) => {
+            const box = (
+              <>
+                <div className={`day${d.read ? " read" : ""}${d.isToday ? " today" : ""}`}>
+                  {d.read && <Icon name="flame" size={18} />}
+                </div>
+                {DOW[i]}
+              </>
+            );
+            return d.catchUp ? (
+              <Link key={d.day} href={catchUpHref(d.day)} className={styles.catchUp}>
+                {box}
+                <span className="sr-only">, not read yet. Catch up on {weekdayName(d.day)}’s reading</span>
+              </Link>
+            ) : (
+              <div key={d.day}>
+                {box}
+                <span className="sr-only">{d.read ? ", read" : ", not read"}{d.isToday ? ", today" : ""}</span>
               </div>
-              {DOW[i]}
-              <span className="sr-only">{d.read ? ", read" : ", not read"}{d.isToday ? ", today" : ""}</span>
-            </div>
-          ))}
+            );
+          })}
         </div>
-        <p className="m">Aim for 3 days this week. Missed one? Just pick up today.</p>
+        <p className="m">
+          {t.week.some((d) => d.catchUp)
+            ? "Aim for 3 days this week. Tap a day you missed to catch up."
+            : "Aim for 3 days this week. Missed one? Just pick up today."}
+        </p>
       </section>
+
+      <CampfireCard />
 
       {(t.challenge || t.talk) && (
         <section className="card dashed" aria-labelledby="challenge-heading">

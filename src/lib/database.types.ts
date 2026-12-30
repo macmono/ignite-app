@@ -535,6 +535,7 @@ export type Database = {
           challenge: string | null
           day: string
           passage_ref: string | null
+          question: string | null
           talk: string | null
           updated_at: string
           updated_by: string | null
@@ -544,6 +545,7 @@ export type Database = {
           challenge?: string | null
           day: string
           passage_ref?: string | null
+          question?: string | null
           talk?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -552,6 +554,7 @@ export type Database = {
           challenge?: string | null
           day?: string
           passage_ref?: string | null
+          question?: string | null
           talk?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -722,6 +725,16 @@ export type Database = {
           p_last_initial: string
         }
         Returns: string
+      }
+      campfire_week: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          group_id: string | null
+          group_name: string
+          is_mine: boolean
+          level: number
+          sort: number
+        }[]
       }
       create_member_code: {
         Args: {

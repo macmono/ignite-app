@@ -11,3 +11,5 @@
   .day { grid-template-columns: minmax(0, 1fr); }
   .day > label { padding-top: 0; }
 }
+.questionLabel { font-size: 14px; font-weight: 700; margin-top: 6px; }
+.question { min-height: 44px; }
