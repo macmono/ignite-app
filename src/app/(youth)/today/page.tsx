@@ -89,12 +89,12 @@ async function Today() {
       <CampfireCard />
 
       {(t.challenge || t.talk) && (
-        <section className="card dashed" aria-labelledby="challenge-heading">
+        <section className="card" aria-labelledby="challenge-heading">
           <h2 id="challenge-heading" className="row"><Icon name="bulb" /> Youth night challenge</h2>
           {t.challenge && <p>{t.challenge}</p>}
           {t.talk && (
             <details className={styles.details}>
-              <summary>Friday’s talk in one line</summary>
+              <summary>Tap to see Friday’s talk in one line</summary>
               <p>{t.talk}</p>
             </details>
           )}

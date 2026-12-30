@@ -54,6 +54,7 @@ describe("prayingLine", () => {
 describe("authorLabel and joinNames", () => {
   it("labels leaders and you", () => {
     expect(authorLabel({ id: "j", display_name: "Josh P.", role: "leader" }, "me")).toBe("Josh P. (leader)");
+    expect(authorLabel({ id: "r", display_name: "Ruth M.", role: "group_leader" }, "me")).toBe("Ruth M. (leader)");
     expect(authorLabel({ id: "me", display_name: "Sam K.", role: "youth" }, "me")).toBe("Sam K. (you)");
     expect(authorLabel({ id: "m", display_name: "Mia T.", role: "youth" }, "me")).toBe("Mia T.");
     expect(authorLabel(undefined, "me")).toBe("Someone");

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireYouth } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
+import { isAvatarName } from "@/components/avatar";
 import { idSchema } from "../prayer/prayer-rules";
 
 export async function signOut(): Promise<void> {
@@ -42,4 +43,17 @@ export async function deleteMyAccount(): Promise<DeleteState> {
   // The member and all their data are already gone; a stray login can't reach anything.
   if (removed.error) console.error("delete_my_account: login not removed", removed.error.message);
   redirect("/goodbye");
+}
+
+/** Pick an animal avatar from the fixed set, or go back to your initial ("none"). */
+export async function setAvatar(formData: FormData): Promise<void> {
+  await requireYouth();
+  const raw = formData.get("avatar");
+  if (raw !== "none" && !isAvatarName(raw)) return;
+  const supabase = await supabaseServer();
+  // The database only accepts names from the same list, and only changes your own row.
+  const { error } = await supabase.rpc("set_my_avatar", { p_avatar: raw === "none" ? null : raw } as { p_avatar: string });
+  if (error) throw new Error("Couldn’t save that. Try again.");
+  refresh();
+  redirect("/me");
 }

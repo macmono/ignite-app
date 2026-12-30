@@ -3,11 +3,12 @@
 import { useActionState } from "react";
 import { Icon } from "@/components/icon";
 import { savePlan, type PlanState } from "./actions";
+import type { WeekChoice } from "./plan-helpers";
 import styles from "./plan.module.css";
 
-export type PlanDay = { day: string; label: string; isToday: boolean; ref: string; question: string; preview: string | null };
+export type PlanDay = { day: string; label: string; isToday: boolean; isPast: boolean; ref: string; question: string; preview: string | null };
 
-type Props = { week: "this" | "next"; weekOf: string; days: PlanDay[]; challenge: string; talk: string };
+type Props = { week: WeekChoice; weekOf: string; days: PlanDay[]; challenge: string; talk: string };
 
 export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
   const [state, action, pending] = useActionState<PlanState, FormData>(savePlan, {});
@@ -21,11 +22,16 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
       <input type="hidden" name="week" value={week} />
       <section className="card">
         <h2>Passages, week of {weekOf}</h2>
-        <p className="m">
-          Type a reference like “Philippians 4:6–7”, “Psalm 23” or “John 15:4-5”. One chapter at most, up to 30 verses.
-          Leave a day blank for a catch-up day. Text is the New International Version (NIV), through API.Bible.
-          A question for the day is optional: youth see it first, marked “From your leaders”, when they want a nudge.
-        </p>
+        <p className="m">Blank day = catch-up day.</p>
+        {/* Help folded away (user testing: too much text for leaders). */}
+        <details className={styles.help}>
+          <summary><span aria-hidden="true" className={styles.info}>i</span> How to write a passage</summary>
+          <ul>
+            <li>Like “Philippians 4:6–7”, “Psalm 23” or “John 15:4-5”.</li>
+            <li>One chapter at most, up to 30 verses. NIV, through API.Bible.</li>
+            <li>The question is optional. Youth see it first, marked “From your leaders”, when they want a nudge.</li>
+          </ul>
+        </details>
         <ul className={styles.days}>
           {days.map((d) => {
             const name = `ref-${d.day}`;
@@ -35,6 +41,7 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
                 <label htmlFor={name}>
                   <span>{d.label}</span>
                   {d.isToday && <span className="tag warn">Today</span>}
+                  {d.isPast && <span className="tag">Past</span>}
                 </label>
                 <div className="col" style={{ gap: 4 }}>
                   <input

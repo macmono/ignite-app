@@ -19,6 +19,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   font: 16px/1.55 var(--font-body), system-ui, sans-serif;
+  /* A long unbroken word (or link) wraps instead of pushing the page sideways. */
+  overflow-wrap: break-word;
 }
 h1, h2, h3 { font-family: var(--font-display), system-ui, sans-serif; font-weight: 600; line-height: 1.15; margin: 0; }
 h1 { font-size: 26px; }
@@ -85,6 +87,7 @@ label, .lab { font-weight: 800; font-size: 15px; }
   width: 40px; height: 40px; border-radius: 50%; background: var(--edge); border: 2px solid #6b4f3b; color: #3a2a1f;
   font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none;
 }
+.avatar-art { flex: none; border-radius: 50%; border: 2px solid #6b4f3b; display: block; }
 .tag { font-size: 12px; font-weight: 800; border: 1px solid var(--ink); border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
 .tag.warn { background: var(--accent); color: #3a2a1f; border-color: #6b4f3b; }
 .tag.alert { color: var(--alert); border-color: var(--alert); }
@@ -183,6 +186,13 @@ label, .lab { font-weight: 800; font-size: 15px; }
   background: var(--surface); display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
 }
 .chip-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+/* Filters inside a tab: plain text with an underline, so they don't look like the main tabs. */
+.sub-tabs { gap: 2px; border-bottom: 1px solid var(--edge); }
+.sub-tab {
+  min-height: 44px; border: 0; background: none; padding: 0 12px; font-size: 14px; font-weight: 700; color: var(--muted);
+  border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer;
+}
+.sub-tab[aria-pressed="true"] { color: var(--ink-strong); border-bottom-color: var(--accent); }
 .alert-card { border: 2px solid var(--alert); }
 .dashed { border: 2px dashed var(--edge); }
 .tag.ok { color: var(--ok); border-color: var(--ok); }
@@ -196,6 +206,9 @@ label, .lab { font-weight: 800; font-size: 15px; }
 }
 .verse[aria-pressed="true"] { border-color: var(--ink); background: var(--soft); }
 .reply { background: var(--soft); border-radius: 12px; padding: 8px 10px; }
+/* Posts and replies from leaders look different (user testing), on top of the "(leader)" label. */
+.card.from-leader { border-left: 6px solid var(--ok); }
+.reply.from-leader { background: #e6f0e8; box-shadow: inset 4px 0 0 var(--ok); }
 .step-dots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .step-dots > * {
   height: 46px; border-radius: 14px; border: 2px solid var(--ink); background: var(--surface);
@@ -227,3 +240,16 @@ label, .lab { font-weight: 800; font-size: 15px; }
   .attention .n { font-size: 34px; }
   .attention .lab { font-size: 14px; }
 }
+
+/* First-run intro on /welcome. */
+.intro-dots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.intro-dots span { height: 6px; border-radius: 3px; background: var(--soft); border: 1px solid var(--edge); }
+.intro-dots span.on { background: var(--accent); border-color: var(--ink); }
+.soap-list { display: grid; grid-template-columns: 40px 1fr; gap: 8px 10px; margin: 0; align-items: center; }
+.soap-list dt {
+  width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--ink); background: var(--soft);
+  font-family: var(--font-display); font-size: 20px; display: flex; align-items: center; justify-content: center;
+}
+.soap-list dd { margin: 0; }
+.check-row { flex-wrap: nowrap; align-items: flex-start; min-height: 44px; font-weight: 600; font-size: 16px; cursor: pointer; }
+.check-row input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--ink); }

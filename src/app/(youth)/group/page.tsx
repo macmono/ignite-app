@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { canPost, POSTING_PAUSED, requireYouth } from "@/lib/auth";
 import { ago } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { authorLabel, groupReplies, joinNames, prayingLine, thisWeekSince, type Person } from "./feed";
+import { authorLabel, groupReplies, isLeaderRole, joinNames, prayingLine, thisWeekSince, type Person } from "./feed";
 import { Composer, DeleteButton, PrayingButton, ReplyForm } from "./group-client";
 
-export const metadata: Metadata = { title: "Group" };
+export const metadata: Metadata = { title: "Share" };
 
 async function Content({ searchParams }: { searchParams: PageProps<"/group">["searchParams"] }) {
   // Signing in reads the clock; keep it (and our own clock reads) out of every prerender, prefetches included.
@@ -21,7 +22,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
   const posting = await canPost();
 
   const [{ data: people }, { data: leaderRows }, { data: posts }] = await Promise.all([
-    supabase.from("people").select("id, display_name, role"),
+    supabase.from("people").select("id, display_name, role, avatar"),
     supabase.from("group_leaders").select("member_id").eq("group_id", me.groupId),
     supabase
       .from("posts")
@@ -41,7 +42,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
     : [{ data: [] }, { data: [] }];
 
   const byId = new Map<string, Person>();
-  for (const p of people ?? []) if (p.id) byId.set(p.id, { id: p.id, display_name: p.display_name, role: p.role });
+  for (const p of people ?? []) if (p.id) byId.set(p.id, { id: p.id, display_name: p.display_name, role: p.role, avatar: p.avatar });
   const names = new Map([...byId].map(([id, p]) => [id, p.display_name ?? "Someone"]));
   const leaders = joinNames(
     (leaderRows ?? []).map((l) => byId.get(l.member_id)?.display_name).filter((n): n is string => !!n).sort(),
@@ -72,9 +73,9 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
           const author = authorLabel(byId.get(post.author_id), me.memberId);
           const prayers = prayingByPost.get(post.id) ?? [];
           return (
-            <article key={post.id} className="card" aria-label={`Post by ${author}`}>
+            <article key={post.id} className={isLeaderRole(byId.get(post.author_id)?.role) ? "card from-leader" : "card"} aria-label={`Post by ${author}`}>
               <div className="row">
-                <span className="avatar" aria-hidden="true">{author.charAt(0)}</span>
+                <Avatar name={author} avatar={byId.get(post.author_id)?.avatar} />
                 <div>
                   <b>{author}</b>
                   <p className="m">{ago(post.created_at)}</p>
@@ -85,7 +86,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
               {(repliesByPost.get(post.id) ?? []).map((r) => {
                 const replyMine = r.author_id === me.memberId;
                 return (
-                  <div key={r.id} className="reply col" style={{ gap: 4 }}>
+                  <div key={r.id} className={isLeaderRole(byId.get(r.author_id)?.role) ? "reply col from-leader" : "reply col"} style={{ gap: 4 }}>
                     <p style={{ overflowWrap: "anywhere" }}>
                       <b>{authorLabel(byId.get(r.author_id), me.memberId)}:</b> {r.body}
                     </p>

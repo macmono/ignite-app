@@ -40,7 +40,8 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number[]>([]);
   const [stuck, setStuck] = useState(false);
-  const [whole, setWhole] = useState(false);
+  // User testing: the whole passage, with the picked verses highlighted, gave the most context.
+  const [whole, setWhole] = useState(true);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -107,6 +108,14 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
 
       {step === 0 ? (
         <div className={styles.verses}>
+          <p className={`row ${styles.tapHint}`} role="status">
+            <Icon name="pen" size={18} />
+            <span>
+              {pickedCount === 0
+                ? "Tap a verse to highlight it. Tap again to remove it."
+                : `${pickedCount} ${pickedCount === 1 ? "verse" : "verses"} highlighted. It stays on the next steps.`}
+            </span>
+          </p>
           {verses.map((v) => (
             <button
               key={v.n}
@@ -115,6 +124,7 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
               aria-pressed={picked.includes(v.n)}
               onClick={() => setPicked((p) => togglePick(p, v.n))}
             >
+              {picked.includes(v.n) && <Icon name="check" size={18} className={styles.verseTick} />}
               <b>{v.n}</b> {v.text}
             </button>
           ))}
@@ -206,7 +216,8 @@ function Done({
   return (
     <>
       <div className={styles.celebrate}>
-        <div className={styles.burst} aria-hidden="true"><Icon name="flame" size={54} /></div>
+        {/* A tick, not a flame: in testing the flame read as a streak counter. */}
+        <div className={styles.burst} aria-hidden="true"><Icon name="check" size={54} /></div>
         <h1 ref={headingRef} tabIndex={-1}>You did it, {firstName}!</h1>
         <p className="m">
           S · O · A · P done. Only {dayName ? `${dayName}’s` : "today’s"} date is saved. Your notebook stays yours.

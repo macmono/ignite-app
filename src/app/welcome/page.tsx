@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Brand } from "../brand";
+import { Intro } from "./intro";
 
 export const metadata: Metadata = { title: "Welcome" };
 
@@ -22,6 +22,7 @@ export default function WelcomePage() {
       <Suspense fallback={<h1>You’re in!</h1>}>
         <Greeting />
       </Suspense>
+      <Intro />
       <div className="card">
         <h2>Add Ignite to your home screen</h2>
         <ol className="col" style={{ paddingLeft: 22, margin: 0 }}>
@@ -30,11 +31,7 @@ export default function WelcomePage() {
         </ol>
         <p className="m">It opens like an app, with no app store, no ads and no tracking.</p>
       </div>
-      <div className="card soft">
-        <h2>How Ignite works</h2>
-        <p>Your notes go in your own notebook. The app only remembers which days you read and what you choose to post.</p>
-      </div>
-      <Link className="btn-primary" href="/today">Go to today</Link>
+      <p className="m">Your notes go in your own notebook. The app only remembers which days you read and what you choose to post.</p>
     </main>
   );
 }

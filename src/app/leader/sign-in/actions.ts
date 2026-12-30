@@ -37,6 +37,9 @@ export async function leaderSignInStep(prev: LeaderSignInState, formData: FormDa
 
   const { data: isLeader } = await supabase.rpc("is_leader");
   if (!isLeader) {
+    // Group leaders use the youth app (with Leaders-only prayer requests).
+    const { data: isGroupLeader } = await supabase.rpc("is_group_leader");
+    if (isGroupLeader) redirect("/today");
     await supabase.auth.signOut();
     return { step: "password", error: "This account isn’t set up as a leader. Ask the coordinator." };
   }

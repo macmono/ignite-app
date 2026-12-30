@@ -5,6 +5,9 @@ import { supabaseServer } from "@/lib/supabase/server";
 export type Leader = { memberId: string; name: string };
 export type Youth = {
   memberId: string;
+  /** A group leader: an adult who uses the youth app and also sees Leaders-only prayer requests. */
+  isGroupLeader: boolean;
+  avatar: string | null;
   firstName: string;
   displayName: string;
   groupId: string;
@@ -24,15 +27,24 @@ export async function requireYouth(): Promise<Youth> {
   const { data: me } = await supabase
     .from("members")
     // Name the foreign key: members and groups are also linked through group_leaders.
-    .select("id, role, first_name, display_name, group_id, groups!members_group_id_fkey(name)")
+    .select("id, role, first_name, display_name, group_id, avatar, groups!members_group_id_fkey(name)")
     .eq("auth_user_id", auth.user.id)
     .maybeSingle();
   if (!me) redirect("/sign-in");
   if (me.role === "leader") redirect("/leader");
   if (!me.group_id) redirect("/sign-in");
+  // Group leaders sign in like leaders: with an authenticator code. Until then, no app.
+  if (me.role === "group_leader") {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel !== "aal2") {
+      redirect(aal?.nextLevel === "aal2" ? "/leader/sign-in?step=code" : "/leader/two-step");
+    }
+  }
 
   return {
     memberId: me.id,
+    isGroupLeader: me.role === "group_leader",
+    avatar: me.avatar,
     firstName: me.first_name,
     displayName: me.display_name ?? me.first_name,
     groupId: me.group_id,
@@ -71,7 +83,11 @@ export async function requireLeader(): Promise<Leader> {
   }
 
   const { data: isLeader } = await supabase.rpc("is_leader");
-  if (!isLeader) redirect("/leader/sign-in?error=not-leader");
+  if (!isLeader) {
+    // Group leaders belong in the youth app.
+    const { data: isGroupLeader } = await supabase.rpc("is_group_leader");
+    redirect(isGroupLeader ? "/today" : "/leader/sign-in?error=not-leader");
+  }
 
   const { data: me } = await supabase
     .from("members")

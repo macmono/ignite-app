@@ -59,10 +59,17 @@ export const WALL_FILTERS = [
   { value: "ignite", label: "All Ignite" },
   { value: "mine", label: "Mine" },
 ] as const;
-export type WallFilter = (typeof WALL_FILTERS)[number]["value"];
+/** Group leaders also get "Leaders only": requests from any group, for all youth leaders. */
+export const GROUP_LEADER_FILTERS = [
+  WALL_FILTERS[0],
+  { value: "leaders", label: "Leaders only" },
+  ...WALL_FILTERS.slice(1),
+] as const;
+export type WallFilter = (typeof GROUP_LEADER_FILTERS)[number]["value"];
 
 export function matchesFilter(filter: WallFilter, item: { audience: Audience; mine: boolean }): boolean {
   if (filter === "everything") return true;
+  if (filter === "leaders") return item.audience === "leaders";
   if (filter === "mine") return item.mine;
   if (filter === "ignite") return item.audience === "all";
   return item.audience === "group";

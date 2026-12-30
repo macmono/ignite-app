@@ -24,8 +24,9 @@ mkdirSync(OUT, { recursive: true });
 const SIGNED_OUT = [["signed-out-sign-in", "/sign-in"], ["signed-out-join", "/join"]];
 const YOUTH = [
   ["youth-today", "/today"], ["youth-read", "/today/read"], ["youth-group", "/group"], ["youth-prayer", "/prayer"],
-  ["youth-me", "/me"], ["youth-campfire", "/campfire"],
+  ["youth-me", "/me"], ["youth-avatar", "/me/avatar"], ["youth-welcome", "/welcome"], ["youth-campfire", "/campfire"],
 ];
+const GROUP_LEADER = [["groupleader-today", "/today"], ["groupleader-prayer", "/prayer"], ["groupleader-group", "/group"]];
 const LAPSED = [["youth-lapsed-group", "/group"]];
 const LEADER = [
   ["leader-home", "/leader"], ["leader-log", "/leader/log"], ["leader-plan", "/leader/plan"],
@@ -94,16 +95,21 @@ async function run() {
   if (wanted(YOUTH).length) await shoot(await youth(0, "youth"), wanted(YOUTH));
   const lapsed = s.youth.findIndex((y) => y.consentLapsed);
   if (wanted(LAPSED).length && lapsed >= 0) await shoot(await youth(lapsed, "lapsed"), wanted(LAPSED));
-  if (wanted(LEADER).length) {
-    const p = await page("leader");
+  // Leaders and group leaders sign in the same way (with an authenticator code).
+  async function withCode(tag, who, lands) {
+    const p = await page(tag);
     await p.goto("/leader/sign-in");
-    await p.getByLabel("Email").fill(s.leader.email);
-    await p.getByLabel("Passcode").fill(s.leader.password);
+    await p.getByLabel("Email").fill(who.email);
+    await p.getByLabel("Passcode").fill(who.password);
     await p.getByRole("button", { name: "Next" }).click();
-    await p.getByLabel("Code from your authenticator app").fill(totp(s.leader.totpSecret));
+    await p.getByLabel("Code from your authenticator app").fill(totp(who.totpSecret));
     await p.getByRole("button", { name: "Sign in" }).click();
-    await p.waitForURL(/\/leader$/);
-    await shoot(p, wanted(LEADER));
+    await p.waitForURL(lands);
+    return p;
+  }
+  if (wanted(LEADER).length) await shoot(await withCode("leader", s.leader, /\/leader$/), wanted(LEADER));
+  if (wanted(GROUP_LEADER).length && s.groupLeader) {
+    await shoot(await withCode("group-leader", s.groupLeader, /\/today/), wanted(GROUP_LEADER));
   }
   await browser.close();
 }

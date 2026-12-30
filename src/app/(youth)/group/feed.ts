@@ -27,14 +27,19 @@ export function thisWeekSince(now: Date = new Date()): string {
   return sydneyMidnight(weekStart(todaySydney(now)));
 }
 
-export type Person = { id: string; display_name: string | null; role: string | null };
+export type Person = { id: string; display_name: string | null; role: string | null; avatar?: string | null };
+
+/** Leaders and group leaders both show as leaders to youth. */
+export function isLeaderRole(role: string | null | undefined): boolean {
+  return role === "leader" || role === "group_leader";
+}
 
 /** "Josh P. (leader)", "Sam K. (you)", "Mia T." */
 export function authorLabel(person: Person | undefined, meId: string): string {
   if (!person) return "Someone";
   const name = person.display_name ?? "Someone";
   if (person.id === meId) return `${name} (you)`;
-  if (person.role === "leader") return `${name} (leader)`;
+  if (isLeaderRole(person.role)) return `${name} (leader)`;
   return name;
 }
 

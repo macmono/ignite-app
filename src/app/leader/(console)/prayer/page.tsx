@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon";
 import { requireLeader } from "@/lib/auth";
 import { ago } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
+import { ChipTabs } from "@/app/(youth)/prayer/chip-tabs";
 import { GroupFilter, PrayingButton, ReplyForm, ReplyItem, ReviewButtons } from "./prayer-client";
 import { audienceText, groupChips, isOwnReply, prayingText, statusLabel, type Audience, type PrayerStatus } from "./prayer-helpers";
 import styles from "./prayer.module.css";
@@ -113,6 +114,7 @@ async function Content() {
     return {
       id: q.id,
       groupId: q.group_id,
+      audience: q.audience,
       node: (
         <article className="card">
           <CardHead name={who(q.members)} group={groupOf(q.group_id)} audience={q.audience} status={q.status} createdAt={q.created_at} />
@@ -127,24 +129,21 @@ async function Content() {
     };
   });
 
-  return (
-    <>
-      <h1>Prayer requests</h1>
-      <p className={styles.intro}>
-        What your young people are asking prayer for. Check new requests for all of Ignite, reply to the ones sent
-        just to leaders, and pray along with everyone.
-      </p>
-      {failed && <p className="error" role="alert">Some requests couldn’t load. Refresh the page to try again.</p>}
+  const waitingList = waiting.data ?? [];
+  const leadersList = leadersOnly.data ?? [];
+  const groupItems = wallItems.filter((i) => i.audience === "group");
+  const igniteItems = wallItems.filter((i) => i.audience === "all");
 
+  // Tabs instead of one long page (user testing): To check, Leaders only, Groups, All Ignite.
+  const panels = {
+    check: (
       <section className={styles.section} aria-labelledby="check">
         <h2 id="check">To check</h2>
-        <p className={`m ${styles.explain}`}>
-          Asked for all of Ignite. Nobody else sees these until a leader approves them or keeps them to the person’s group.
-        </p>
-        {(waiting.data ?? []).length === 0 ? (
+        <p className={`m ${styles.explain}`}>Asked for all of Ignite. Nobody else sees these until a leader decides.</p>
+        {waitingList.length === 0 ? (
           <div className="card soft"><p>Nothing to check right now.</p></div>
         ) : (
-          (waiting.data ?? []).map((q) => (
+          waitingList.map((q) => (
             <article key={q.id} className="card">
               <CardHead name={who(q.members)} group={groupOf(q.group_id)} createdAt={q.created_at} />
               <p className={styles.body}>{q.body}</p>
@@ -153,17 +152,17 @@ async function Content() {
           ))
         )}
       </section>
-
+    ),
+    leaders: (
       <section className={styles.section} aria-labelledby="leaders">
         <h2 id="leaders">Leaders only</h2>
         <p className={`m row ${styles.explain}`}>
-          <Icon name="users" /> Sent just to leaders. Every youth leader sees these, never just one. The young person
-          sees your replies.
+          <Icon name="users" /> Every youth leader and group leader sees these. The young person sees your replies.
         </p>
-        {(leadersOnly.data ?? []).length === 0 ? (
+        {leadersList.length === 0 ? (
           <div className="card soft"><p>Nothing sent to leaders right now.</p></div>
         ) : (
-          (leadersOnly.data ?? []).map((q) => (
+          leadersList.map((q) => (
             <article key={q.id} className="card">
               <CardHead name={who(q.members)} group={groupOf(q.group_id)} status={q.status} createdAt={q.created_at} />
               <p className={styles.body}>{q.body}</p>
@@ -172,15 +171,41 @@ async function Content() {
           ))
         )}
       </section>
-
-      <section className={styles.section} aria-labelledby="all-groups">
-        <h2 id="all-groups">All groups</h2>
-        <p className={`m ${styles.explain}`}>
-          Shared with a group or all of Ignite in the last 30 days. Tap Praying and they’ll see your name. Replies here
-          are seen by everyone who can see the request.
-        </p>
-        <GroupFilter chips={groupChips(groups.data ?? [])} items={wallItems} />
+    ),
+    groups: (
+      <section className={styles.section} aria-labelledby="groups-heading">
+        <h2 id="groups-heading">Groups</h2>
+        <p className={`m ${styles.explain}`}>Shared with one fellowship group, last 30 days.</p>
+        <GroupFilter chips={groupChips(groups.data ?? [])} items={groupItems} />
       </section>
+    ),
+    ignite: (
+      <section className={styles.section} aria-labelledby="ignite-heading">
+        <h2 id="ignite-heading">All Ignite</h2>
+        <p className={`m ${styles.explain}`}>Approved for the whole youth group, last 30 days.</p>
+        {igniteItems.length ? (
+          <div className="col">{igniteItems.map((i) => <div key={i.id}>{i.node}</div>)}</div>
+        ) : (
+          <div className="card soft"><p>Nothing shared with all of Ignite right now.</p></div>
+        )}
+      </section>
+    ),
+  };
+
+  return (
+    <>
+      <h1>Prayer requests</h1>
+      {failed && <p className="error" role="alert">Some requests couldn’t load. Refresh the page to try again.</p>}
+      <ChipTabs
+        label="Show"
+        options={[
+          { value: "check", label: waitingList.length ? `To check (${waitingList.length})` : "To check" },
+          { value: "leaders", label: "Leaders only" },
+          { value: "groups", label: "Groups" },
+          { value: "ignite", label: "All Ignite" },
+        ]}
+        panels={panels}
+      />
     </>
   );
 }

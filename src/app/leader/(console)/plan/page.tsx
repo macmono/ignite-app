@@ -7,10 +7,12 @@ import { TRANSLATION } from "@/lib/scripture";
 import { todaySydney, weekDays } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PlanForm, type PlanDay } from "./plan-form";
-import { dayLabel, dayMonth, parseWeekChoice, planWeekStart, versePreview } from "./plan-helpers";
+import { dayLabel, dayMonth, parseWeekChoice, PLAN_WEEKS, planWeekStart, versePreview, weekChipLabel, type WeekChoice } from "./plan-helpers";
 import styles from "./plan.module.css";
 
 export const metadata: Metadata = { title: "Plan" };
+
+const WEEKS = Array.from({ length: PLAN_WEEKS }, (_, i) => i as WeekChoice);
 
 async function Plan({ searchParams }: { searchParams: PageProps<"/leader/plan">["searchParams"] }) {
   await requireLeader();
@@ -37,6 +39,7 @@ async function Plan({ searchParams }: { searchParams: PageProps<"/leader/plan">[
       day,
       label: dayLabel(day),
       isToday: day === today,
+      isPast: day < today,
       ref,
       question: byDay.get(day)?.question ?? "",
       preview: ref ? firstVerse.get(ref) ?? null : null,
@@ -46,15 +49,19 @@ async function Plan({ searchParams }: { searchParams: PageProps<"/leader/plan">[
 
   return (
     <>
-      <h1>This week’s plan</h1>
-      <p>Set a short passage for each day and one challenge for youth night. Changes show on youth phones straight away.</p>
+      <h1>Reading plan</h1>
+      <p className="m">Changes show on youth phones straight away. Earlier days this week can still be changed.</p>
       <nav aria-label="Which week" className="chips">
-        <Link href="/leader/plan" className={`chip-btn ${styles.weekLink}`} aria-current={week === "this" ? "page" : undefined}>
-          This week
-        </Link>
-        <Link href="/leader/plan?week=next" className={`chip-btn ${styles.weekLink}`} aria-current={week === "next" ? "page" : undefined}>
-          Next week
-        </Link>
+        {WEEKS.map((w) => (
+          <Link
+            key={w}
+            href={w === 0 ? "/leader/plan" : `/leader/plan?week=${w}`}
+            className={`chip-btn ${styles.weekLink}`}
+            aria-current={week === w ? "page" : undefined}
+          >
+            {weekChipLabel(today, w)}
+          </Link>
+        ))}
       </nav>
       <PlanForm
         key={week}

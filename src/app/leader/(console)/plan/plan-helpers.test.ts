@@ -7,20 +7,28 @@ import {
   planLogDetail,
   planWeekStart,
   versePreview,
+  weekChipLabel,
   youthNightSchema,
 } from "./plan-helpers";
 
 describe("plan helpers", () => {
   it("picks this week or next week, starting Monday", () => {
-    expect(planWeekStart("2026-12-30", "this")).toBe("2026-12-28");
-    expect(planWeekStart("2026-12-30", "next")).toBe("2027-01-04");
-    expect(planWeekStart("2027-01-03", "this")).toBe("2026-12-28"); // Sunday
+    expect(planWeekStart("2026-12-30", 0)).toBe("2026-12-28");
+    expect(planWeekStart("2026-12-30", 1)).toBe("2027-01-04");
+    expect(planWeekStart("2026-12-30", 3)).toBe("2027-01-18");
+    expect(planWeekStart("2027-01-03", 0)).toBe("2026-12-28"); // Sunday
   });
 
-  it("only knows this and next week", () => {
-    expect(parseWeekChoice("next")).toBe("next");
-    expect(parseWeekChoice("2027-06-01")).toBe("this");
-    expect(parseWeekChoice(undefined)).toBe("this");
+  it("knows this week and the next three", () => {
+    expect(parseWeekChoice("next")).toBe(1);
+    expect(parseWeekChoice("3")).toBe(3);
+    expect(parseWeekChoice("4")).toBe(0);
+    expect(parseWeekChoice("-1")).toBe(0);
+    expect(parseWeekChoice("2027-06-01")).toBe(0);
+    expect(parseWeekChoice(undefined)).toBe(0);
+    expect(weekChipLabel("2026-12-30", 0)).toBe("This week");
+    expect(weekChipLabel("2026-12-30", 1)).toBe("Next week");
+    expect(weekChipLabel("2026-12-30", 2)).toBe("11 Jan");
   });
 
   it("labels days", () => {

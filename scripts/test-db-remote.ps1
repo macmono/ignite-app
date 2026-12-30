@@ -9,7 +9,7 @@ $runner = Join-Path ([IO.Path]::GetTempPath()) 'ignite-access-rules-runner.sql'
 # Each pgTAP result is collected in a temp table, because the query command returns only the last result.
 $t = Get-Content -Raw $src
 $t = $t -replace '(?m)^select plan\((\d+)\);', "create temp table _tap (line text);`ngrant insert, select on _tap to authenticated, anon;`ninsert into _tap select plan(`$1);"
-$t = $t -replace '(?m)^select (is|throws_ok)\(', 'insert into _tap select $1('
+$t = $t -replace '(?m)^select (is|throws_ok|lives_ok)\(', 'insert into _tap select $1('
 $t = $t -replace '(?m)^select \* from finish\(\);', "insert into _tap select * from finish();`nselect line from _tap;"
 [IO.File]::WriteAllText($runner, $t, (New-Object Text.UTF8Encoding $false))
 

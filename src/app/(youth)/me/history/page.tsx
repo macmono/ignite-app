@@ -137,7 +137,7 @@ async function Content() {
         posts: myPosts,
         prayers: (
           <div className="col">
-            <ChipTabs label="Status" options={STATUS_TABS} panels={byStatus} />
+            <ChipTabs label="Status" options={STATUS_TABS} panels={byStatus} variant="sub" />
           </div>
         ),
       }}

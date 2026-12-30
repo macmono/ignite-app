@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { requireYouth } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { firstError } from "@/lib/validation";
+import { REPLY_MAX, replySchema } from "@/app/leader/(console)/prayer/prayer-helpers";
 import { askSchema, canChangeStatus, idSchema, statusChangeSchema, type Audience } from "./prayer-rules";
 
 export type AskState = { ok?: boolean; waiting?: boolean; error?: string; body?: string; audience?: Audience };
@@ -89,6 +90,39 @@ export async function deletePrayer(formData: FormData): Promise<void> {
   if (!id.success) return;
   const supabase = await supabaseServer();
   const { error } = await supabase.from("prayer_requests").delete().eq("id", id.data).eq("author_id", me.memberId);
+  if (error) throw new Error(TRY_AGAIN);
+  refresh();
+}
+
+export type GroupLeaderReplyState = { error?: string; sent?: number; body?: string };
+
+/**
+ * A group leader's reply: to a Leaders-only request, or one in their own group.
+ * The database checks both again (prayer_replies_insert) and logs later edits and deletes.
+ */
+export async function groupLeaderReply(prev: GroupLeaderReplyState, formData: FormData): Promise<GroupLeaderReplyState> {
+  const me = await requireYouth();
+  if (!me.isGroupLeader) return { error: "Only leaders can reply to prayer requests." };
+  const raw = String(formData.get("body") ?? "");
+  const parsed = replySchema.safeParse({ prayerId: formData.get("prayerId"), body: raw });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check your reply.", body: raw.slice(0, REPLY_MAX) };
+
+  const supabase = await supabaseServer();
+  const { error } = await supabase
+    .from("prayer_replies")
+    .insert({ prayer_id: parsed.data.prayerId, author_id: me.memberId, body: parsed.data.body });
+  if (error) return { error: "Couldn’t send your reply. Try again.", body: parsed.data.body };
+  refresh();
+  return { sent: (prev.sent ?? 0) + 1 };
+}
+
+/** A group leader deletes their own reply. The database keeps its text in the action log. */
+export async function deleteMyReply(formData: FormData): Promise<void> {
+  const me = await requireYouth();
+  const id = idSchema.safeParse(formData.get("id"));
+  if (!me.isGroupLeader || !id.success) return;
+  const supabase = await supabaseServer();
+  const { error } = await supabase.from("prayer_replies").delete().eq("id", id.data).eq("author_id", me.memberId);
   if (error) throw new Error(TRY_AGAIN);
   refresh();
 }

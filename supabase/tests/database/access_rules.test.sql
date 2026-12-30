@@ -2,7 +2,7 @@
 -- Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(77);
 
 -- Fixtures (inserted as the database owner, so RLS doesn't apply here)
 insert into auth.users (id, email) values
@@ -66,7 +66,8 @@ select throws_ok(
   '42501', null, 'Youth cannot post into another group');
 select throws_ok($$select * from public.peek_code('test-hash')$$, '42501', null,
   'Youth cannot call server-only code functions');
-select is((select count(*)::int from public.people where group_id is not null), 3,
+select is((select count(*)::int from public.people
+            where group_id in ('b1000000-0000-0000-0000-000000000010', 'b1000000-0000-0000-0000-000000000009')), 3,
   'Youth sees names in their own group only (Sam, Aiden, Mia; not Grace in Year 9)');
 select throws_ok($$select public.consent_current('c2222222-2222-2222-2222-222222222222')$$, '42883', null,
   'Nobody can ask about another member''s consent from outside');
@@ -310,6 +311,72 @@ select throws_ok(
   $$insert into public.reading_days (member_id, day)
     values ('c1111111-1111-1111-1111-111111111111', public.today_sydney() + 1)$$,
   '42501', null, 'Youth cannot mark tomorrow''s reading');
+
+-- ---------------------------------------------------------------------------
+-- Group leaders and avatars (migration 20270101000100_group_leaders_and_avatars). 18 tests.
+-- Ruth leads Year 9. She uses the youth app in her own group, sees every "Leaders only"
+-- request and can reply to it, but only with two-step verification (aal2).
+-- ---------------------------------------------------------------------------
+reset role;
+insert into auth.users (id, email) values ('a7777777-7777-7777-7777-777777777777', 'group-leader@test.invalid');
+insert into public.members (id, auth_user_id, role, first_name, last_initial, group_id, age_band) values
+  ('c7777777-7777-7777-7777-777777777777', 'a7777777-7777-7777-7777-777777777777', 'group_leader', 'Ruth', 'M', 'b1000000-0000-0000-0000-000000000009', null);
+insert into public.prayer_requests (id, author_id, group_id, audience, body) values
+  ('f2000000-0000-0000-0000-000000000001', 'c1111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0000-000000000010', 'leaders', 'Leaders only, from Sam in Year 10'),
+  ('f2000000-0000-0000-0000-000000000002', 'c2222222-2222-2222-2222-222222222222', 'b1000000-0000-0000-0000-000000000009', 'group', 'Year 9 group request'),
+  ('f2000000-0000-0000-0000-000000000003', 'c4444444-4444-4444-4444-444444444444', 'b1000000-0000-0000-0000-000000000010', 'group', 'Year 10 group request');
+
+-- Without two-step verification: no extra access.
+select pg_temp.act_as('a7777777-7777-7777-7777-777777777777', 'aal1');
+set local role authenticated;
+select is(public.is_group_leader(), false, 'A group leader without two-step verification isn''t treated as one');
+select is((select count(*)::int from public.prayer_requests where id = 'f2000000-0000-0000-0000-000000000001'), 0,
+  'Without two-step verification a group leader can''t see Leaders-only requests');
+
+-- With two-step verification.
+reset role;
+select pg_temp.act_as('a7777777-7777-7777-7777-777777777777', 'aal2');
+set local role authenticated;
+select is(public.is_group_leader(), true, 'A group leader with two-step verification is one');
+select is(public.is_leader(), false, 'A group leader is not a full leader (no console access)');
+select is((select count(*)::int from public.prayer_requests where id = 'f2000000-0000-0000-0000-000000000001'), 1,
+  'A group leader sees Leaders-only requests from any group');
+select is((select count(*)::int from public.prayer_requests where id = 'f2000000-0000-0000-0000-000000000002'), 1,
+  'A group leader sees their own group''s requests');
+select is((select count(*)::int from public.prayer_requests where id = 'f2000000-0000-0000-0000-000000000003'), 0,
+  'A group leader can''t see another group''s requests');
+select is((select count(*)::int from public.prayer_requests where status = 'waiting'), 0,
+  'A group leader can''t see requests waiting for a leader''s check');
+select is((select count(*)::int from public.posts where group_id = 'b1000000-0000-0000-0000-000000000010'), 0,
+  'A group leader can''t see another group''s posts');
+select is((select count(*)::int from public.reports), 0, 'A group leader can''t read reports');
+select is((select count(*)::int from public.members), 1, 'A group leader reads only their own member record');
+select is((select count(*)::int from public.people where id = 'c1111111-1111-1111-1111-111111111111'), 1,
+  'A group leader sees the name on a Leaders-only request');
+select lives_ok(
+  $$insert into public.prayer_replies (prayer_id, author_id, body)
+    values ('f2000000-0000-0000-0000-000000000001', 'c7777777-7777-7777-7777-777777777777', 'Praying for you, Sam')$$,
+  'A group leader can reply to a Leaders-only request');
+select lives_ok(
+  $$insert into public.prayer_replies (prayer_id, author_id, body)
+    values ('f2000000-0000-0000-0000-000000000002', 'c7777777-7777-7777-7777-777777777777', 'Praying, Grace')$$,
+  'A group leader can reply to a request in their own group');
+select throws_ok(
+  $$insert into public.prayer_replies (prayer_id, author_id, body)
+    values ('f2000000-0000-0000-0000-000000000003', 'c7777777-7777-7777-7777-777777777777', 'x')$$,
+  '42501', null, 'A group leader can''t reply to another group''s request');
+select lives_ok(
+  $$insert into public.posts (group_id, author_id, body)
+    values ('b1000000-0000-0000-0000-000000000009', 'c7777777-7777-7777-7777-777777777777', 'Hi Year 9')$$,
+  'A group leader can post in their own group without a consent form');
+select throws_ok($$select public.set_my_avatar('dragon')$$, '23514', null, 'Only avatars from the fixed list are allowed');
+
+-- Youth: Grace (Year 9) can't see Sam's Leaders-only request.
+reset role;
+select pg_temp.act_as('a2222222-2222-2222-2222-222222222222', 'aal1');
+set local role authenticated;
+select is((select count(*)::int from public.prayer_requests where id = 'f2000000-0000-0000-0000-000000000001'), 0,
+  'Youth can''t see someone else''s Leaders-only request');
 
 reset role;
 select * from finish();

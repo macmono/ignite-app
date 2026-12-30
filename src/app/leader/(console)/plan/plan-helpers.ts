@@ -2,17 +2,28 @@ import { z } from "zod";
 // Relative import: Vitest has no "@/" alias in this project.
 import { addDays, weekStart } from "../../../../lib/dates";
 
-export type WeekChoice = "this" | "next";
+/** How many weeks ahead leaders can plan: this week and the next three (user testing asked for a month). */
+export const PLAN_WEEKS = 4;
+/** 0 = this week, 1 = next week, up to PLAN_WEEKS - 1. */
+export type WeekChoice = 0 | 1 | 2 | 3;
 
-/** Leaders plan this week or next week only. */
+/** "?week=2" → 2. Old links ("next") still work; anything else is this week. */
 export function parseWeekChoice(value: unknown): WeekChoice {
-  return value === "next" ? "next" : "this";
+  if (value === "next") return 1;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n < PLAN_WEEKS ? (n as WeekChoice) : 0;
 }
 
 /** Monday of the chosen week, from today's Sydney date. */
 export function planWeekStart(today: string, which: WeekChoice): string {
-  const monday = weekStart(today);
-  return which === "next" ? addDays(monday, 7) : monday;
+  return addDays(weekStart(today), 7 * which);
+}
+
+/** Chip label for a week: "This week", "Next week", "11 Jan". */
+export function weekChipLabel(today: string, which: WeekChoice): string {
+  if (which === 0) return "This week";
+  if (which === 1) return "Next week";
+  return dayLabel(planWeekStart(today, which)).slice(4);
 }
 
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

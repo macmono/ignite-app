@@ -52,21 +52,23 @@ async function People() {
   for (const c of consents ?? []) if (!latestConsent.has(c.member_id)) latestConsent.set(c.member_id, c.received_on);
 
   const people: PersonRow[] = (members ?? []).map((m) => {
-    const consent = latestConsent.get(m.id) ?? today;
-    const due = new Date(`${consent}T00:00:00`);
+    // No consent on file counts as lapsed, as it does in the database (consent_current).
+    const consent = latestConsent.get(m.id);
+    const due = new Date(`${consent ?? today}T00:00:00`);
     due.setFullYear(due.getFullYear() + 1);
-    const daysToDue = Math.round((due.getTime() - new Date(`${today}T00:00:00`).getTime()) / 864e5);
+    const daysToDue = consent ? Math.round((due.getTime() - new Date(`${today}T00:00:00`).getTime()) / 864e5) : -1;
     const expired = codeExpired.get(m.id);
+    // On the anniversary itself the database already treats consent as lapsed, so 0 is lapsed here too.
     const status: PersonRow["status"] = !m.joined_at
       ? expired === undefined ? "Not joined" : expired ? "Code expired" : "Code sent"
-      : daysToDue < 0 ? "Consent lapsed" : daysToDue <= 30 ? "Consent due" : "Active";
+      : daysToDue <= 0 ? "Consent lapsed" : daysToDue <= 30 ? "Consent due" : "Active";
     return {
       id: m.id,
       name: m.display_name ?? "Unnamed",
       groupId: m.group_id,
       group: (m.group_id && groupName.get(m.group_id)) || "No group",
       age: m.age_band === "12-14" ? "12–14" : "15–18",
-      consent: fmt(consent),
+      consent: consent ? fmt(consent) : "None on file",
       status,
       joined: !!m.joined_at,
     };

@@ -32,6 +32,9 @@ describe("prayer rules", () => {
     expect(matchesFilter("ignite", allOther)).toBe(true);
     expect(matchesFilter("group", allOther)).toBe(false);
     expect(matchesFilter("group", groupMine)).toBe(true);
+    // Group leaders' extra filter.
+    expect(matchesFilter("leaders", { audience: "leaders", mine: false })).toBe(true);
+    expect(matchesFilter("leaders", groupMine)).toBe(false);
   });
 
   it("never lets a waiting request skip the leader's check", () => {

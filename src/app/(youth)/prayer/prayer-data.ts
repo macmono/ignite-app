@@ -21,8 +21,11 @@ export type PrayerCard = {
   mine: boolean;
   hidden: boolean;
   authorName: string;
+  authorAvatar: string | null;
   groupName: string;
-  replies: { id: string; who: string; body: string; edited: boolean }[];
+  replies: { id: string; who: string; body: string; edited: boolean; mine: boolean }[];
+  /** A group leader may reply: Leaders-only requests, and requests in their own group. */
+  canReply: boolean;
   praying: { names: string[]; me: boolean; others: boolean };
 };
 
@@ -49,10 +52,11 @@ export async function toCards(supabase: Client, me: Youth, rows: Row[]): Promise
   ]);
   personIds.delete(me.memberId);
   const people = personIds.size
-    ? await supabase.from("people").select("id, display_name, role").in("id", [...personIds])
+    ? await supabase.from("people").select("id, display_name, role, avatar").in("id", [...personIds])
     : { data: [], error: null };
   if (people.error) throw new Error("Couldn’t load prayer requests just now.");
 
+  const avatarOf = new Map(people.data.filter((p) => p.id).map((p) => [p.id as string, p.avatar]));
   const nameOf = new Map(people.data.filter((p) => p.id && p.display_name).map((p) => [p.id as string, p.display_name as string]));
   const groupOf = new Map(groups.data.map((g) => [g.id, g.name]));
 
@@ -77,10 +81,20 @@ export async function toCards(supabase: Client, me: Youth, rows: Row[]): Promise
       mine,
       hidden: r.hidden_at !== null,
       authorName: mine ? me.displayName : (nameOf.get(r.author_id) ?? `Someone in ${groupName}`),
+      authorAvatar: mine ? me.avatar : (avatarOf.get(r.author_id) ?? null),
       groupName,
       replies: replies.data
         .filter((x) => x.prayer_id === r.id)
-        .map((x) => ({ id: x.id, who: `${nameOf.get(x.author_id) ?? "A leader"} (leader)`, body: x.body, edited: x.edited_at !== null })),
+        .map((x) => ({
+          id: x.id,
+          who: x.author_id === me.memberId ? "You (leader)" : `${nameOf.get(x.author_id) ?? "A leader"} (leader)`,
+          body: x.body,
+          edited: x.edited_at !== null,
+          mine: x.author_id === me.memberId,
+        })),
+      canReply:
+        me.isGroupLeader && !mine && r.status !== "waiting" &&
+        (r.audience === "leaders" || (r.audience === "group" && r.group_id === me.groupId)),
       praying: { names: names.sort((a, b) => a.localeCompare(b)), me: prayers.some((p) => p.member_id === me.memberId), others },
     };
   });

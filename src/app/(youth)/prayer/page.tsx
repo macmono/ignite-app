@@ -7,7 +7,7 @@ import { AskForm } from "./ask-form";
 import { ChipTabs } from "./chip-tabs";
 import { PrayerCardView } from "./prayer-card";
 import { PRAYER_COLUMNS, toCards } from "./prayer-data";
-import { matchesFilter, WALL_FILTERS } from "./prayer-rules";
+import { GROUP_LEADER_FILTERS, matchesFilter, WALL_FILTERS } from "./prayer-rules";
 
 export const metadata: Metadata = { title: "Prayer" };
 
@@ -26,8 +26,10 @@ async function Content() {
   if (error) throw new Error("Couldn’t load prayer requests just now.");
   const cards = await toCards(supabase, me, data);
 
+  // Group leaders also get "Leaders only" (requests from any group, for all youth leaders).
+  const filters = me.isGroupLeader ? GROUP_LEADER_FILTERS : WALL_FILTERS;
   const panels = Object.fromEntries(
-    WALL_FILTERS.map((f) => {
+    filters.map((f) => {
       const list = cards.filter((c) => matchesFilter(f.value, c));
       return [
         f.value,
@@ -45,7 +47,7 @@ async function Content() {
   return (
     <>
       {(await canPost()) ? <AskForm groupName={me.groupName} /> : <p className="card soft" role="status">{POSTING_PAUSED}</p>}
-      <ChipTabs label="Show" options={WALL_FILTERS} panels={panels} />
+      <ChipTabs label="Show" options={filters} panels={panels} />
     </>
   );
 }

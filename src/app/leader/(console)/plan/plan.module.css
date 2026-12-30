@@ -13,3 +13,12 @@
 }
 .questionLabel { font-size: 14px; font-weight: 700; margin-top: 6px; }
 .question { min-height: 44px; }
+
+/* Folded help with an (i) marker, instead of a paragraph of instructions. */
+.help summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; list-style: none; }
+.help summary::-webkit-details-marker { display: none; }
+.help ul { margin: 0 0 4px; padding-left: 22px; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.info {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; display: inline-flex; align-items: center;
+  justify-content: center; font: italic 700 13px/1 Georgia, serif; flex: none;
+}

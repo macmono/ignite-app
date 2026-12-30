@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { signInLeader, signInYouth } from "./helpers";
+import { signInGroupLeader, signInLeader, signInYouth } from "./helpers";
 
 // The whole launch loop, end to end, against the linked project with demo data.
 // One leader and three youth, each in their own browser. Runs in order.
@@ -76,6 +76,12 @@ test("a leader adds a member after consent and gets a one-time code; the youth j
   await newbie.getByRole("button", { name: "Join Ignite" }).click();
   await expect(newbie).toHaveURL(/\/welcome/);
   await expect(newbie.getByRole("heading", { name: `You’re in, ${NEW_FIRST}!` })).toBeVisible();
+  // The three-step intro: what Ignite is, what SOAP is, what to have ready.
+  await newbie.getByRole("button", { name: "Next" }).click();
+  await expect(newbie.getByRole("heading", { name: "What’s SOAP?" })).toBeVisible();
+  await newbie.getByRole("button", { name: "Next" }).click();
+  await expect(newbie.getByRole("heading", { name: "Get ready" })).toBeVisible();
+  await expect(newbie.getByRole("link", { name: "Go to today" })).toBeVisible();
 
   // The same code never works twice.
   const other = await newbie.context().browser()!.newPage();
@@ -195,6 +201,28 @@ test("Me shows the journey and what we keep; “Need help?” lists 000 and Kids
   await expect(newbie.getByText("1800 55 1800")).toBeVisible();
   await newbie.goto("/me/history");
   await expect(newbie.getByRole("heading", { name: "My history" })).toBeVisible();
+});
+
+test("a group leader uses the youth app, sees Leaders-only requests from other members, and can reply", async ({ browser }) => {
+  const gl = await open(browser);
+  await signInGroupLeader(gl);
+  await expect(gl.getByRole("link", { name: "Share" })).toBeVisible();
+  // No leader console for group leaders.
+  await gl.goto("/leader");
+  await expect(gl).toHaveURL(/\/today/);
+  await gl.goto("/prayer");
+  // The "Show" filters (the ask form has its own "Leaders only" chip).
+  await gl.getByRole("group", { name: "Show" }).filter({ visible: true }).getByRole("button", { name: "Leaders only" }).click();
+  const card = seenCard(gl, "Things at home are hard right now");
+  await expect(card).toBeVisible();
+  const reply = `Praying for you this week (${stamp})`;
+  await card.getByRole("button", { name: "Reply as a leader" }).click();
+  await card.getByLabel("Your reply").fill(reply);
+  await card.getByRole("button", { name: "Send reply" }).click();
+  await expect(seen(gl, reply)).toBeVisible();
+  // Tidy up: delete the reply again (the database keeps its text in the action log).
+  await seenCard(gl, reply).getByRole("button", { name: "Delete my reply" }).click();
+  await expect(seen(gl, reply)).toHaveCount(0);
 });
 
 test("the layout fits a 375 px phone with no sideways scrolling", async () => {

@@ -7,7 +7,9 @@ import { DeleteForm } from "./delete-form";
 export const metadata: Metadata = { title: "Delete your account" };
 
 async function Content() {
-  await requireYouth();
+  const me = await requireYouth();
+  // Leader accounts are removed by the coordinator (delete_my_account only removes youth accounts).
+  if (me.isGroupLeader) return <p className="card soft">Leader accounts are removed by the coordinator. Ask them if you’re stepping down.</p>;
   return <DeleteForm />;
 }
 

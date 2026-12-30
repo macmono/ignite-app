@@ -33,10 +33,11 @@ Everything in the roadmap's "At launch" column works end to end against the Sydn
 | Youth | `/me`, `/me/history`, `/me/delete` | Reading days, history of reading/posts/prayers, what we keep, sign out, delete account and data |
 | Leaders | `/leader/sign-in`, `/leader/two-step` | Passcode + authenticator app (two-step verification required for any leader access) |
 | Leaders | `/leader` | Needs attention: urgent concerns, reports, prayer checks, consent due, expired codes; action log |
-| Leaders | `/leader/plan` | Set each day's passage (NIV fetched from API.Bible and stored for up to 30 days, as its terms allow), challenge and talk line |
+| Leaders | `/leader/plan` | This week and the next three. Set each day's passage (NIV fetched from API.Bible and stored for up to 30 days, as its terms allow), challenge and talk line |
 | Leaders | `/leader/reports` | Reports grouped per item; restore/remove; welfare concerns need steps and a note; own posts locked |
 | Leaders | `/leader/people` | Add a member after consent, join codes, passcode reset codes |
-| Leaders | `/leader/prayer` | Approve all-of-Ignite requests or keep them to the group; reply to leaders-only requests |
+| Leaders | `/leader/prayer` | Tabs: To check (approve all-of-Ignite requests), Leaders only (reply), Groups, All Ignite |
+| Group leaders | youth screens | The youth app in their own group, plus "Leaders only" on Prayer with replies; email + passcode + authenticator |
 | Everyone | `/manifest.webmanifest` | Installable to the home screen (flame icon) |
 
 Built earlier than planned: all-of-Ignite prayer requests with leader approval (the roadmap had them for February).
@@ -93,6 +94,17 @@ You need: a Supabase account (free to start; switch to Pro before launch) and, f
    ```
 
    They then sign in at `/leader/sign-in` and set up their authenticator app. Repeat for the coordinator.
+
+8. **Add a group leader** (an adult who uses the youth app in their own fellowship group, sees every "Leaders only" prayer request and can reply, but has no leader console). Invite them the same way, then:
+
+   ```sql
+   insert into public.members (auth_user_id, role, first_name, last_initial, group_id, joined_at)
+   select u.id, 'group_leader', 'Monique', 'X', g.id, now()
+   from auth.users u, public.groups g
+   where u.email = 'monique@example.org' and g.name = 'Junior girls (Years 7–8)';
+   ```
+
+   Then name them as that group's leader on `/leader/groups` so youth see "Leaders: …". They sign in at `/leader/sign-in`, set up an authenticator app, and land on Today. Full leaders (the console) stay `role = 'leader'`.
 
 ## Everyday commands
 

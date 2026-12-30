@@ -16,7 +16,7 @@ export async function enrolStep(prev: EnrolState, formData: FormData): Promise<E
   if (!auth.user) redirect("/leader/sign-in");
 
   const { data: me } = await supabase.from("members").select("role").eq("auth_user_id", auth.user.id).maybeSingle();
-  if (me?.role !== "leader") return { step: "start", error: "This account isn’t set up as a leader. Ask the coordinator." };
+  if (me?.role !== "leader" && me?.role !== "group_leader") return { step: "start", error: "This account isn’t set up as a leader. Ask the coordinator." };
 
   if (prev.step === "start") {
     // Clear any half-finished setup first, so only one authenticator is pending.

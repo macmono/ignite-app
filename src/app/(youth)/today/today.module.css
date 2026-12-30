@@ -6,7 +6,15 @@
   display: flex; align-items: center; justify-content: center; font-weight: 800;
 }
 
-.details summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+/* display:flex hides the browser's disclosure triangle, so draw our own chevron. */
+.details summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
+.details summary::-webkit-details-marker { display: none; }
+.details summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-top: -4px; transition: transform 0.15s; }
+.details[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+
+/* Scripture step: say plainly that verses can be tapped. */
+.tapHint { background: var(--soft); border-radius: 12px; padding: 8px 12px; font-size: 15px; font-weight: 700; gap: 8px; flex-wrap: nowrap; }
+.verseTick { float: right; margin-left: 8px; color: var(--ink-strong); }
 
 .celebrate { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .burst {

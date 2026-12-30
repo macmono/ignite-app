@@ -7,6 +7,7 @@ import { totp } from "../scripts/totp.mjs";
 type Secrets = {
   youth: { first: string; username: string; password: string; group: string; consentLapsed: boolean }[];
   leader: { email: string; password: string; totpSecret: string };
+  groupLeader?: { email: string; password: string; totpSecret: string; group: string };
 };
 
 export function secrets(): Secrets {
@@ -48,4 +49,26 @@ export async function signInLeader(page: Page) {
   await page.getByLabel("Code from your authenticator app").fill(code);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/leader$/);
+}
+
+let lastGroupLeaderCode = "";
+
+/** Signs in the demo group leader (authenticator step included). They land in the youth app. */
+export async function signInGroupLeader(page: Page) {
+  const gl = secrets().groupLeader;
+  if (!gl) throw new Error("No demo group leader: run node --env-file=.env.local scripts/demo-data.mjs group-leader");
+  await page.goto("/leader/sign-in");
+  await page.getByLabel("Email").fill(gl.email);
+  await page.getByLabel("Passcode").fill(gl.password);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByLabel("Code from your authenticator app")).toBeVisible();
+  let code = totp(gl.totpSecret);
+  while (code === lastGroupLeaderCode) {
+    await page.waitForTimeout(2_000);
+    code = totp(gl.totpSecret);
+  }
+  lastGroupLeaderCode = code;
+  await page.getByLabel("Code from your authenticator app").fill(code);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/today/);
 }

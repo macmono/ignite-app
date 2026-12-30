@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
 import { HelpBox } from "@/components/help-box";
 import { Icon } from "@/components/icon";
 import { requireYouth } from "@/lib/auth";
@@ -23,10 +24,11 @@ async function Content() {
   return (
     <>
       <div className="row" style={{ flexWrap: "nowrap" }}>
-        <span className="avatar" style={{ width: 56, height: 56, fontSize: 22 }} aria-hidden="true">{me.displayName.charAt(0)}</span>
+        <Avatar name={me.displayName} avatar={me.avatar} size={56} />
         <div>
           <h1>{me.displayName}</h1>
           <p className="m">{me.groupName} fellowship group</p>
+          <Link className="btn-link" href="/me/avatar">{me.avatar ? "Change my animal" : "Pick an animal"}</Link>
         </div>
       </div>
       <div className="card soft">
@@ -48,7 +50,12 @@ export default function Page() {
       <div className="card">
         <h2 className="row"><Icon name="shield" /> What we keep</h2>
         <p>Your first name and last initial, age group, fellowship group, the days you read, and anything you post.</p>
-        <p className="m">Not your notebook, surname, birthday, school, photos or location. Prayer requests are archived after 30 days. Posts, prayer requests and reading days are deleted after 12 months.</p>
+        <p className="m">Not your notebook, surname, birthday, school, photos or location.</p>
+        <h3 className="lab">How long things stay</h3>
+        <ul className="list">
+          <li><Icon name="clock" /> <span><b>30 days:</b> prayer requests move to Archived</span></li>
+          <li><Icon name="trash" /> <span><b>12 months:</b> posts, prayer requests and reading days are deleted</span></li>
+        </ul>
         <p className="m">When you read, the app tells API.Bible (which supplies the NIV text) that the passage was shown, as the Bible publisher requires. It sends a random number for your device, never your name or account.</p>
       </div>
       <HelpBox />

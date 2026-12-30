@@ -221,6 +221,7 @@ export type Database = {
         Row: {
           age_band: Database["public"]["Enums"]["age_band"] | null
           auth_user_id: string | null
+          avatar: string | null
           created_at: string
           created_by: string | null
           display_name: string | null
@@ -236,6 +237,7 @@ export type Database = {
         Insert: {
           age_band?: Database["public"]["Enums"]["age_band"] | null
           auth_user_id?: string | null
+          avatar?: string | null
           created_at?: string
           created_by?: string | null
           display_name?: never
@@ -250,6 +252,7 @@ export type Database = {
         Update: {
           age_band?: Database["public"]["Enums"]["age_band"] | null
           auth_user_id?: string | null
+          avatar?: string | null
           created_at?: string
           created_by?: string | null
           display_name?: never
@@ -706,6 +709,7 @@ export type Database = {
     Views: {
       people: {
         Row: {
+          avatar: string | null
           display_name: string | null
           group_id: string | null
           id: string | null
@@ -729,13 +733,14 @@ export type Database = {
       campfire_week: {
         Args: Record<PropertyKey, never>
         Returns: {
-          group_id: string | null
+          group_id: string | null  // null for the Ignite row (hand-edited after gen types)
           group_name: string
           is_mine: boolean
           level: number
           sort: number
         }[]
       }
+      create_group: { Args: { p_name: string }; Returns: string }
       create_member_code: {
         Args: {
           p_code_hash: string
@@ -744,7 +749,6 @@ export type Database = {
         }
         Returns: string
       }
-      create_group: { Args: { p_name: string }; Returns: string }
       decide_reports: {
         Args: {
           p_decision: Database["public"]["Enums"]["report_decision"]
@@ -756,6 +760,7 @@ export type Database = {
         Returns: undefined
       }
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: string }
+      is_group_leader: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_leader: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_code_status: {
         Args: Record<PropertyKey, never>
@@ -814,12 +819,13 @@ export type Database = {
         Args: { p_group: string; p_leaders: string[] }
         Returns: undefined
       }
+      set_my_avatar: { Args: { p_avatar: string }; Returns: undefined }
       today_sydney: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       age_band: "12-14" | "15-18"
       code_purpose: "join" | "reset"
-      member_role: "youth" | "leader"
+      member_role: "youth" | "leader" | "group_leader"
       prayer_audience: "group" | "leaders" | "all"
       prayer_status: "waiting" | "active" | "answered" | "archived"
       report_decision: "restored" | "removed" | "closed" | "passed"
@@ -954,7 +960,7 @@ export const Constants = {
     Enums: {
       age_band: ["12-14", "15-18"],
       code_purpose: ["join", "reset"],
-      member_role: ["youth", "leader"],
+      member_role: ["youth", "leader", "group_leader"],
       prayer_audience: ["group", "leaders", "all"],
       prayer_status: ["waiting", "active", "answered", "archived"],
       report_decision: ["restored", "removed", "closed", "passed"],
