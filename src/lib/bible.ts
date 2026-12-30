@@ -1,8 +1,11 @@
-// Bible references and Berean Standard Bible (public domain) text from bible.helloao.org.
-// Pure parsing and normalising (tested in bible.test.ts), plus one fetch helper used only
-// by the leader's Plan action on the server.
+// Bible references: parsing, canonical form and API.Bible passage ids, plus reading the
+// numbered text API.Bible returns. Pure functions, tested in bible.test.ts. Fetching lives in scripture.ts.
 
 export type Verse = { n: number; text: string };
+
+/** The notice Biblica requires with NIV text (as API.Bible returns it for the NIV 2011). */
+export const NIV_NOTICE =
+  "The Holy Bible, New International Version® NIV® Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.® Used by Permission of Biblica, Inc.® All rights reserved worldwide.";
 
 export type ParsedRef = {
   bookId: string; // API book code, e.g. "PHP"
@@ -16,11 +19,10 @@ export type ParsedRef = {
 export type ParseResult = { ok: true; value: ParsedRef } | { ok: false; error: string };
 
 export const MAX_VERSES = 30;
-export const TRANSLATION = "BSB";
 
 type Book = { id: string; name: string; chapters: number; aliases: string[] };
 
-// Names and chapter counts match https://bible.helloao.org/api/BSB/books.json.
+// Standard USFM book codes (used by API.Bible) and Protestant chapter counts.
 // Aliases are written without spaces or dots, in lower case.
 const BOOKS: Book[] = [
   { id: "GEN", name: "Genesis", chapters: 50, aliases: ["gen", "ge", "gn"] },
@@ -190,72 +192,28 @@ function ok(book: Book, chapter: number, start?: number, end?: number): ParseRes
   return { ok: true, value: { bookId: book.id, book: book.name, chapter, start, end, ref: formatRef(book, chapter, start, end) } };
 }
 
-/* ---------- Text from the API ---------- */
+/* ---------- API.Bible (NIV) ---------- */
 
-type ContentPiece = string | { text?: string; noteId?: number; lineBreak?: boolean; [k: string]: unknown };
-type ChapterItem = { type: string; number?: number; content?: ContentPiece[] };
-export type ChapterJson = { chapter?: { number?: number; content?: ChapterItem[] } };
-
-/** Plain text for one verse: words only, no footnote markers or formatting. */
-export function verseText(content: ContentPiece[]): string {
-  const parts: string[] = [];
-  for (const piece of content) {
-    if (typeof piece === "string") parts.push(piece);
-    else if (piece && typeof piece.text === "string") parts.push(piece.text);
-    // noteId (footnotes), lineBreak and anything else are dropped.
-  }
-  return parts
-    .join(" ")
-    .replace(/<[^>]*>/g, "")
-    .replace(/\s+/g, " ")
-    .replace(/\s+([,.;:!?’”)\]])/g, "$1")
-    .replace(/([“‘(\[])\s+/g, "$1")
-    .trim();
+/** API.Bible passage id, e.g. "PHP.4.6-PHP.4.7" or "PSA.23" (book codes are the same USFM codes). */
+export function apiBiblePassageId(ref: ParsedRef): string {
+  const chapter = `${ref.bookId}.${ref.chapter}`;
+  if (ref.start === undefined) return chapter;
+  const end = ref.end ?? ref.start;
+  return end === ref.start ? `${chapter}.${ref.start}` : `${chapter}.${ref.start}-${chapter}.${end}`;
 }
 
-/** All verses in a chapter as [{n, text}], in order. */
-export function chapterVerses(json: ChapterJson): Verse[] {
+/**
+ * Splits API.Bible plain text with verse numbers ("[6] Do not be… [7] And the peace…")
+ * into verses. Text before the first number (a heading, if any) is dropped.
+ */
+export function parseNumberedText(content: string): Verse[] {
   const out: Verse[] = [];
-  for (const item of json.chapter?.content ?? []) {
-    if (item.type !== "verse" || typeof item.number !== "number" || !Array.isArray(item.content)) continue;
-    const text = verseText(item.content);
-    if (text) out.push({ n: item.number, text });
+  const parts = content.split(/\[(\d{1,3})\]/);
+  for (let i = 1; i + 1 < parts.length; i += 2) {
+    const text = parts[i + 1].replace(/\s+/g, " ").trim();
+    if (text) out.push({ n: Number(parts[i]), text });
   }
   return out;
-}
-
-/** Picks the verses for a parsed reference, checking it fits the chapter and the 30-verse limit. */
-export function selectVerses(all: Verse[], ref: ParsedRef): { ok: true; verses: Verse[] } | { ok: false; error: string } {
-  if (all.length === 0) return { ok: false, error: `Couldn’t find the text for ${ref.ref}.` };
-  const last = all[all.length - 1].n;
-  const book = BOOKS.find((b) => b.id === ref.bookId);
-  const label = book ? formatRef(book, ref.chapter) : `${ref.book} ${ref.chapter}`;
-  if (ref.start === undefined) {
-    if (all.length > MAX_VERSES) {
-      const example = book ? formatRef(book, ref.chapter, 1, 8) : `${label}:1–8`;
-      return { ok: false, error: `${label} has ${all.length} verses. Pick up to ${MAX_VERSES}, like “${example}”.` };
-    }
-    return { ok: true, verses: all };
-  }
-  if (ref.start > last || (ref.end ?? ref.start) > last) return { ok: false, error: `${label} has only ${last} verses.` };
-  const verses = all.filter((v) => v.n >= ref.start! && v.n <= (ref.end ?? ref.start!));
-  if (verses.length === 0) return { ok: false, error: `Couldn’t find the text for ${ref.ref}.` };
-  return { ok: true, verses };
-}
-
-/** Fetches the BSB text for a parsed reference. Server-side only (the Plan action). */
-export async function fetchPassage(ref: ParsedRef): Promise<{ ok: true; verses: Verse[] } | { ok: false; error: string }> {
-  try {
-    const res = await fetch(`https://bible.helloao.org/api/BSB/${ref.bookId}/${ref.chapter}.json`, {
-      signal: AbortSignal.timeout(10_000),
-      cache: "no-store",
-    });
-    if (!res.ok) return { ok: false, error: `Couldn’t get the Bible text for ${ref.ref}. Try again in a minute.` };
-    const json = (await res.json()) as ChapterJson;
-    return selectVerses(chapterVerses(json), ref);
-  } catch {
-    return { ok: false, error: `Couldn’t reach the Bible text service for ${ref.ref}. Try again in a minute.` };
-  }
 }
 
 /** Reads stored verses (jsonb) safely. */

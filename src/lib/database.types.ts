@@ -278,6 +278,7 @@ export type Database = {
       passages: {
         Row: {
           fetched_at: string
+          fums_token: string | null
           ref: string
           translation: string
           verses: NonNullable<Json>
@@ -285,12 +286,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           fetched_at?: string
+          fums_token?: string | null
           ref: string
           translation?: string
           verses: NonNullable<Json>
         }
         Update: {
           fetched_at?: string
+          fums_token?: string | null
           ref?: string
           translation?: string
           verses?: NonNullable<Json>

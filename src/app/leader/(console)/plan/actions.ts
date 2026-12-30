@@ -2,7 +2,8 @@
 
 import { refresh } from "next/cache";
 import { requireLeader } from "@/lib/auth";
-import { fetchPassage, parseReference, TRANSLATION, type ParsedRef, type Verse } from "@/lib/bible";
+import { parseReference, type ParsedRef, type Verse } from "@/lib/bible";
+import { fetchNiv, TRANSLATION } from "@/lib/scripture";
 import { todaySydney, weekDays } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
 import { dayMonth, parseWeekChoice, planWeekStart, youthNightSchema } from "./plan-helpers";
@@ -46,22 +47,23 @@ export async function savePlan(_prev: PlanState, formData: FormData): Promise<Pl
     if (parsed.ok) refs.set(d, parsed.value);
     else errors[`ref-${d}`] = parsed.error;
   }
-  // 2. Fetch any passages we don't have yet (also for the valid ones when others have errors,
-  //    so every problem shows at once). Nothing is written while any field has an error.
+  // 2. Fetch the NIV text for passages we don't have, or stored over 14 days ago (API.Bible's
+  //    terms need stored text refreshed within 30 days). Also for the valid ones when others
+  //    have errors, so every problem shows at once. Nothing is written while any field has an error.
   const supabase = await supabaseServer();
   const wanted = [...new Map([...refs.values()].filter((r): r is ParsedRef => !!r).map((r) => [r.ref, r])).values()];
   const { data: stored, error: readError } = wanted.length
-    ? await supabase.from("passages").select("ref").in("ref", wanted.map((r) => r.ref))
+    ? await supabase.from("passages").select("ref, fetched_at").eq("translation", TRANSLATION).in("ref", wanted.map((r) => r.ref))
     : { data: [], error: null };
   if (readError) return { errors: { form: "Couldn’t check the stored passages. Try again." }, values, at };
-  const have = new Set((stored ?? []).map((p) => p.ref));
+  const fresh = new Set((stored ?? []).filter((p) => (at - Date.parse(p.fetched_at)) / 864e5 <= 14).map((p) => p.ref));
 
-  const missing = wanted.filter((r) => !have.has(r.ref));
-  const fetched = await Promise.all(missing.map(async (r) => ({ ref: r, result: await fetchPassage(r) })));
-  const newRows: { ref: string; translation: string; verses: Verse[] }[] = [];
+  const toFetch = wanted.filter((r) => !fresh.has(r.ref));
+  const fetched = await Promise.all(toFetch.map(async (r) => ({ ref: r, result: await fetchNiv(r) })));
+  const newRows: { ref: string; translation: string; verses: Verse[]; fums_token: string | null; fetched_at: string }[] = [];
   for (const { ref, result } of fetched) {
     if (result.ok) {
-      newRows.push({ ref: ref.ref, translation: TRANSLATION, verses: result.verses });
+      newRows.push({ ref: ref.ref, translation: TRANSLATION, verses: result.verses, fums_token: result.fumsToken, fetched_at: new Date(at).toISOString() });
       continue;
     }
     for (const d of days) if (refs.get(d)?.ref === ref.ref) errors[`ref-${d}`] = result.error;
@@ -69,7 +71,7 @@ export async function savePlan(_prev: PlanState, formData: FormData): Promise<Pl
   if (Object.keys(errors).length > 0 || !youthNight.success) return { errors, values, at };
 
   if (newRows.length) {
-    const { error } = await supabase.from("passages").upsert(newRows, { onConflict: "ref" });
+    const { error } = await supabase.from("passages").upsert(newRows, { onConflict: "ref,translation" });
     if (error) return { errors: { form: "Couldn’t store the Bible text. Try again." }, values, at };
   }
 

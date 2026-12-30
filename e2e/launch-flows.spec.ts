@@ -93,6 +93,10 @@ test("the new member reads with SOAP, only the date is saved, and they share wit
   test.skip((await start.count()) === 0, "No passage planned for today: set one at /leader/plan");
   await start.click();
   await expect(newbie).toHaveURL(/\/today\/read/);
+  // The NIV from API.Bible, with the citation and copyright link its licence requires.
+  await expect(seen(newbie, "(NIV)").first()).toBeVisible();
+  await expect(newbie.getByRole("link", { name: "API.Bible" }).filter({ visible: true })).toHaveAttribute("href", "https://api.bible");
+  await expect(newbie.getByRole("link", { name: "Copyright" }).filter({ visible: true })).toHaveAttribute("href", "/copyright");
   await newbie.locator("button.verse").first().click();
   for (const next of ["Observation", "Application", "Prayer"]) {
     await newbie.getByRole("button", { name: `Next: ${next}` }).click();
@@ -215,6 +219,15 @@ test("deleting the account removes the member, and they can't sign in again", as
 
   await leader.goto("/leader/people");
   await expect(seen(leader, NEW_NAME)).toHaveCount(0);
+});
+
+test("the Bible copyright page shows Biblica's NIV notice and credits API.Bible", async ({ request }) => {
+  const r = await request.get(`${BASE}/copyright`);
+  expect(r.ok()).toBe(true);
+  const html = await r.text();
+  expect(html).toContain("New International Version");
+  expect(html).toContain("Biblica, Inc.");
+  expect(html).toContain("https://api.bible");
 });
 
 test("the app can be installed: manifest and icons are served", async ({ request }) => {

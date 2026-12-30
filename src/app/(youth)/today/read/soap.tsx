@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { FumsView } from "@/components/fums-view";
 import { Icon } from "@/components/icon";
 import type { Verse } from "@/lib/bible";
 import { applyStarter, currentStarter, STARTERS, STEPS, togglePick, versesToQuote } from "../soap-helpers";
 import styles from "../today.module.css";
 import { markRead, sharePost, type ShareState } from "./actions";
 
-type Props = { passageRef: string; verses: Verse[]; firstName: string; groupName: string };
+type Props = { passageRef: string; verses: Verse[]; fumsToken: string | null; firstName: string; groupName: string };
 
 // The verses someone picks stay in this component's state: they are never sent anywhere.
-export function Soap({ passageRef, verses, firstName, groupName }: Props) {
+export function Soap({ passageRef, verses, fumsToken, firstName, groupName }: Props) {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number[]>([]);
   const [stuck, setStuck] = useState(false);
@@ -50,6 +51,8 @@ export function Soap({ passageRef, verses, firstName, groupName }: Props) {
   return (
     <>
       <Link href="/today" className="btn-link row"><Icon name="back" /> Save for later</Link>
+      {/* Reports one view of the licensed text to API.Bible per visit, not per step. */}
+      <FumsView token={fumsToken} />
 
       <div className={`step-dots ${styles.stepDots}`} role="group" aria-label="SOAP steps">
         {STEPS.map((x, i) => (
@@ -83,14 +86,17 @@ export function Soap({ passageRef, verses, firstName, groupName }: Props) {
               <b>{v.n}</b> {v.text}
             </button>
           ))}
-          <p className="m"><b>{passageRef} (BSB)</b></p>
+          <p className="m">
+            <b>{passageRef} (NIV)</b> · Scripture via <a href="https://api.bible" target="_blank" rel="noopener noreferrer">API.Bible</a> ·{" "}
+            <Link href="/copyright">Copyright</Link>
+          </p>
         </div>
       ) : (
         <blockquote className="quote">
           {quoted.map((v) => (
             <span key={v.n}><b>{v.n}</b> {v.text} </span>
           ))}
-          <span className="m">BSB</span>
+          <span className="m">NIV</span>
         </blockquote>
       )}
 

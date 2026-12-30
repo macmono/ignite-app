@@ -27,7 +27,7 @@ async function Today() {
           <>
             <p className="m">Today’s passage</p>
             <h1 id="passage-heading">
-              {t.ref} <span className={styles.translation}>BSB</span>
+              {t.ref} <span className={styles.translation}>NIV</span>
             </h1>
             <div className={styles.soapDots} role="img" aria-label="Four steps: Scripture, Observation, Application, Prayer">
               {STEPS.map((s) => (

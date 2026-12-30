@@ -27,13 +27,13 @@ Everything in the roadmap's "At launch" column works end to end against the Sydn
 | For | Screen | What it does |
 |-----|--------|--------------|
 | Youth | `/join`, `/sign-in`, `/reset`, `/welcome` | Join with a one-time code (5-try lock), sign in, reset a passcode with a leader's code, home-screen tip |
-| Youth | `/today`, `/today/read` | Today's passage (BSB), My week (3 of 7, no streaks), youth-night challenge; SOAP in four steps; only the date is saved; share to your group |
+| Youth | `/today`, `/today/read` | Today's passage (NIV, via API.Bible), My week (3 of 7, no streaks), youth-night challenge; SOAP in four steps; only the date is saved; share to your group |
 | Youth | `/group`, `/group/report` | This week's posts in your group, replies, "Praying" names (never counts), report (unkind/spam hide at once; "worried" stays up and alerts leaders) |
 | Youth | `/prayer` | Ask for prayer: my group, leaders only, or all of Ignite (leader checks first); Praying names; answered/archive; "Need help?" |
 | Youth | `/me`, `/me/history`, `/me/delete` | Reading days, history of reading/posts/prayers, what we keep, sign out, delete account and data |
 | Leaders | `/leader/sign-in`, `/leader/two-step` | Passcode + authenticator app (two-step verification required for any leader access) |
 | Leaders | `/leader` | Needs attention: urgent concerns, reports, prayer checks, consent due, expired codes; action log |
-| Leaders | `/leader/plan` | Set each day's passage (fetched and stored from the Berean Standard Bible), challenge and talk line |
+| Leaders | `/leader/plan` | Set each day's passage (NIV fetched from API.Bible and stored for up to 30 days, as its terms allow), challenge and talk line |
 | Leaders | `/leader/reports` | Reports grouped per item; restore/remove; welfare concerns need steps and a note; own posts locked |
 | Leaders | `/leader/people` | Add a member after consent, join codes, passcode reset codes |
 | Leaders | `/leader/prayer` | Approve all-of-Ignite requests or keep them to the group; reply to leaders-only requests |

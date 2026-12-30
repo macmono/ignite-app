@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireLeader } from "@/lib/auth";
 import { asVerses } from "@/lib/bible";
+import { TRANSLATION } from "@/lib/scripture";
 import { todaySydney, weekDays } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PlanForm, type PlanDay } from "./plan-form";
@@ -26,7 +27,7 @@ async function Plan({ searchParams }: { searchParams: PageProps<"/leader/plan">[
   const byDay = new Map((plan ?? []).map((p) => [p.day, p]));
   const refs = [...new Set((plan ?? []).map((p) => p.passage_ref).filter((r): r is string => !!r))];
   const { data: passages } = refs.length
-    ? await supabase.from("passages").select("ref, verses").in("ref", refs)
+    ? await supabase.from("passages").select("ref, verses").eq("translation", TRANSLATION).in("ref", refs)
     : { data: [] };
   const firstVerse = new Map((passages ?? []).map((p) => [p.ref, versePreview(asVerses(p.verses)[0])]));
 

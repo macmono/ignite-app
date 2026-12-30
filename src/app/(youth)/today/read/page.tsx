@@ -10,9 +10,9 @@ export const metadata: Metadata = { title: "Read" };
 
 async function Read() {
   const me = await requireYouth();
-  const t = await loadToday(me.memberId);
+  const t = await loadToday(me.memberId, { withText: true });
 
-  if (!t.ref || t.verses.length === 0) {
+  if (!t.ref) {
     return (
       <>
         <Link href="/today" className="btn-link row"><Icon name="back" /> Back to today</Link>
@@ -24,7 +24,19 @@ async function Read() {
     );
   }
 
-  return <Soap passageRef={t.ref} verses={t.verses} firstName={me.firstName} groupName={me.groupName} />;
+  if (t.verses.length === 0) {
+    return (
+      <>
+        <Link href="/today" className="btn-link row"><Icon name="back" /> Back to today</Link>
+        <section className="card soft">
+          <h1>{t.ref}</h1>
+          <p>We couldn’t load today’s passage just now. Try again in a few minutes, or read {t.ref} in your own Bible.</p>
+        </section>
+      </>
+    );
+  }
+
+  return <Soap passageRef={t.ref} verses={t.verses} fumsToken={t.fumsToken} firstName={me.firstName} groupName={me.groupName} />;
 }
 
 export default function Page() {

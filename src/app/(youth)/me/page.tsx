@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { HelpBox } from "@/components/help-box";
 import { Icon } from "@/components/icon";
 import { requireYouth } from "@/lib/auth";
+import { NIV_NOTICE } from "@/lib/bible";
 import { supabaseServer } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 
@@ -48,13 +49,14 @@ export default function Page() {
         <h2 className="row"><Icon name="shield" /> What we keep</h2>
         <p>Your first name and last initial, age group, fellowship group, the days you read, and anything you post.</p>
         <p className="m">Not your notebook, surname, birthday, school, photos or location. Prayer requests are archived after 30 days. Posts and prayer requests are deleted after 12 months.</p>
+        <p className="m">When you read, the app tells API.Bible (which supplies the NIV text) that the passage was shown, as the Bible publisher requires. It sends a random number for your device, never your name or account.</p>
       </div>
       <HelpBox />
       <form action={signOut} className="col">
         <button className="btn-secondary"><Icon name="logout" /> Sign out</button>
       </form>
       <Link className="btn-link" href="/me/delete">Delete my account</Link>
-      <p className="m">Scripture quotations are from the Berean Standard Bible (BSB), public domain.</p>
+      <p className="m">{NIV_NOTICE} <Link href="/copyright">Bible copyright</Link></p>
     </>
   );
 }

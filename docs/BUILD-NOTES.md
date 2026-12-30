@@ -9,7 +9,7 @@ Read this before changing code. It is short on purpose.
 - A leader never decides a report about their own post (database enforces it).
 - Say who will see something **before** it's posted.
 - "Need help?" (000, Kids Helpline 1800 55 1800, "this app isn't watched all the time") appears on Prayer and Me only: use `<HelpBox />`.
-- Bible text: show "BSB" (or "NIV" once licensed) after each passage. The full copyright notice appears once, on Me.
+- Bible text: the NIV through API.Bible (free Starter plan, non-commercial; 5,000 requests a month). Show "NIV" after each passage with "Scripture via API.Bible" and a link to /copyright. Stored text must be refreshed within 30 days (`src/lib/scripture.ts` refreshes after 14). Every screen that shows the text must report it with `<FumsView token=… />`. The key stays on the server.
 - Plain, warm words at about Year 7 reading level. "Welcome back", never "you broke your streak".
 
 ## Next.js 16 (this is NOT the Next.js in your training data)

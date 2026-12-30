@@ -23,7 +23,7 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
         <h2>Passages, week of {weekOf}</h2>
         <p className="m">
           Type a reference like “Philippians 4:6–7”, “Psalm 23” or “John 15:4-5”. One chapter at most, up to 30 verses.
-          Leave a day blank for a catch-up day. Text is the Berean Standard Bible (BSB).
+          Leave a day blank for a catch-up day. Text is the New International Version (NIV), through API.Bible.
         </p>
         <ul className={styles.days}>
           {days.map((d) => {
@@ -48,7 +48,7 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
                   {errors[name] ? (
                     <p id={`${name}-error`} className="error" role="alert">{errors[name]}</p>
                   ) : d.preview && value(name, d.ref) === d.ref ? (
-                    <p className={`m ${styles.preview}`}>{d.preview} <span>BSB</span></p>
+                    <p className={`m ${styles.preview}`}>{d.preview} <span>NIV</span></p>
                   ) : null}
                 </div>
               </li>

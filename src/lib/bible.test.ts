@@ -1,5 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { asVerses, chapterVerses, findBook, parseReference, selectVerses, verseText, type ParsedRef } from "./bible";
+import { apiBiblePassageId, asVerses, findBook, parseNumberedText, parseReference, type ParsedRef } from "./bible";
+
+describe("API.Bible helpers", () => {
+  const ref = (s: string) => {
+    const r = parseReference(s);
+    if (!r.ok) throw new Error(r.error);
+    return r.value;
+  };
+
+  it("builds passage ids", () => {
+    expect(apiBiblePassageId(ref("Philippians 4:6–7"))).toBe("PHP.4.6-PHP.4.7");
+    expect(apiBiblePassageId(ref("Psalm 23"))).toBe("PSA.23");
+    expect(apiBiblePassageId(ref("John 3:16"))).toBe("JHN.3.16");
+    expect(apiBiblePassageId(ref("1 John 4:7-8"))).toBe("1JN.4.7-1JN.4.8");
+  });
+
+  it("splits numbered text into verses", () => {
+    const text = "  [6] Do not be anxious about anything,\n  but in every situation…  [7] And the peace of God… ";
+    expect(parseNumberedText(text)).toEqual([
+      { n: 6, text: "Do not be anxious about anything, but in every situation…" },
+      { n: 7, text: "And the peace of God…" },
+    ]);
+  });
+
+  it("drops a heading before the first verse and empty verses", () => {
+    expect(parseNumberedText("A Psalm of David [1] The LORD is my shepherd [2] ")).toEqual([{ n: 1, text: "The LORD is my shepherd" }]);
+    expect(parseNumberedText("no numbers here")).toEqual([]);
+  });
+});
 
 const parsed = (s: string): ParsedRef => {
   const r = parseReference(s);
@@ -90,56 +118,7 @@ describe("findBook", () => {
   });
 });
 
-// Shapes copied from https://bible.helloao.org/api/BSB/… responses.
-const chapter = {
-  chapter: {
-    number: 23,
-    content: [
-      { type: "heading", content: ["The LORD Is My Shepherd"] },
-      { type: "line_break" },
-      {
-        type: "verse",
-        number: 1,
-        content: [{ text: "A Psalm of David.", descriptive: true }, { text: "The LORD is my shepherd;", poem: 1 }, { noteId: 50 }, { text: "I shall not want.", poem: 2 }],
-      },
-      { type: "verse", number: 2, content: [{ text: "Remain in Me, and I", wordsOfJesus: true }, "will remain in you.", { lineBreak: true }] },
-      { type: "verse", number: 3, content: ["my true yokefellow,", { noteId: 8 }, "to help these women"] },
-      { type: "verse", number: 4, content: ["the word", { noteId: 9 }, ", and <i>more</i>"] },
-    ],
-  },
-};
-
-describe("normalising API text", () => {
-  it("joins pieces into plain text and drops footnotes and markup", () => {
-    expect(chapterVerses(chapter)).toEqual([
-      { n: 1, text: "A Psalm of David. The LORD is my shepherd; I shall not want." },
-      { n: 2, text: "Remain in Me, and I will remain in you." },
-      { n: 3, text: "my true yokefellow, to help these women" },
-      { n: 4, text: "the word, and more" },
-    ]);
-  });
-
-  it("tidies spacing around quotes", () => {
-    expect(verseText(["“", "I am the vine", "”"])).toBe("“I am the vine”");
-  });
-
-  it("selects the verses asked for", () => {
-    const all = chapterVerses(chapter);
-    const r = selectVerses(all, parsed("Psalm 23:2-3"));
-    expect(r).toEqual({ ok: true, verses: all.slice(1, 3) });
-    expect(selectVerses(all, parsed("Psalm 23"))).toEqual({ ok: true, verses: all });
-    expect(selectVerses(all, parsed("Psalm 23:4-6"))).toEqual({ ok: false, error: "Psalm 23 has only 4 verses." });
-    expect(selectVerses([], parsed("Psalm 23"))).toMatchObject({ ok: false });
-  });
-
-  it("refuses a whole chapter longer than 30 verses", () => {
-    const long = Array.from({ length: 31 }, (_, i) => ({ n: i + 1, text: "x" }));
-    expect(selectVerses(long, parsed("Psalm 119"))).toEqual({
-      ok: false,
-      error: "Psalm 119 has 31 verses. Pick up to 30, like “Psalm 119:1–8”.",
-    });
-  });
-
+describe("stored verses", () => {
   it("reads stored verses defensively", () => {
     expect(asVerses([{ n: 1, text: "a" }, { n: "2", text: "b" }, null])).toEqual([{ n: 1, text: "a" }]);
     expect(asVerses({})).toEqual([]);
