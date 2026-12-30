@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icon";
+import { InfoTip } from "@/components/info-tip";
 import { requireLeader } from "@/lib/auth";
 import { addDays, todaySydney } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -90,7 +91,10 @@ async function Content() {
 
       <section className="card" aria-labelledby="log">
         <div className={styles.logHead}>
-          <h2 id="log">Action log</h2>
+          <div className="with-info">
+            <h2 id="log">Action log</h2>
+            <InfoTip><p>The latest {LOG_ON_HOME}. Every leader decision is saved in the full log, which you can search.</p></InfoTip>
+          </div>
           <Link href="/leader/log" className="btn-link">See all</Link>
         </div>
         {(log.data ?? []).length === 0 ? (
@@ -107,7 +111,6 @@ async function Content() {
             ))}
           </ul>
         )}
-        <p className="m">The latest {LOG_ON_HOME}. Every leader decision is saved in the full log, which you can search.</p>
       </section>
 
       <form action={leaderSignOut} className={styles.signOut}>

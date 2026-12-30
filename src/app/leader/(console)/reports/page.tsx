@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment, Suspense } from "react";
 import { Icon, type IconName } from "@/components/icon";
+import { InfoTip } from "@/components/info-tip";
 import { requireLeader } from "@/lib/auth";
 import { todaySydney } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -86,8 +87,13 @@ async function Content() {
 
   return (
     <>
-      <h1>Reports</h1>
-      <p>Urgent welfare concerns come first. Repeat reports on the same item are grouped. A leader never reviews a report about their own post or reply.</p>
+      <div className="with-info">
+        <h1>Reports</h1>
+        <InfoTip>
+          <p>Urgent welfare concerns come first. Repeat reports on the same item are grouped.</p>
+          <p>A leader never reviews a report about their own post or reply.</p>
+        </InfoTip>
+      </div>
       {(open.error || decided.error) && <p className="error" role="alert">Some reports couldn’t load. Refresh the page to try again.</p>}
 
       {items.length === 0 ? (

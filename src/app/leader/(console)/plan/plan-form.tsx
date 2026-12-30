@@ -3,6 +3,7 @@
 import { CountedTextarea } from "@/components/counted-textarea";
 import { useActionState } from "react";
 import { Icon } from "@/components/icon";
+import { InfoTip } from "@/components/info-tip";
 import { savePlan, type PlanState } from "./actions";
 import type { WeekChoice } from "./plan-helpers";
 import styles from "./plan.module.css";
@@ -22,17 +23,20 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
     <form key={state.at ?? 0} action={action} className="col" noValidate>
       <input type="hidden" name="week" value={week} />
       <section className="card">
-        <h2>Passages, week of {weekOf}</h2>
-        <p className="m">Blank day = catch-up day.</p>
-        {/* Help folded away (user testing: too much text for leaders). */}
-        <details className={styles.help}>
-          <summary><span aria-hidden="true" className={styles.info}>i</span> How to write a passage</summary>
-          <ul>
-            <li>Like “Philippians 4:6–7”, “Psalm 23” or “John 15:4-5”.</li>
-            <li>One chapter at most, up to 30 verses. NIV, through API.Bible.</li>
-            <li>The question is optional. Youth see it first, marked “From your leaders”, when they want a nudge.</li>
-          </ul>
-        </details>
+        <div className="with-info">
+          <h2>Passages, week of {weekOf}</h2>
+          {/* Help in a pop-up (user testing: too much text for leaders). */}
+          <InfoTip label="How to write a passage">
+            <ul>
+              <li>Like “Philippians 4:6–7”, “Psalm 23” or “John 15:4-5”.</li>
+              <li>One chapter at most, up to 30 verses.</li>
+              <li>Leave a day blank for a catch-up day.</li>
+              <li>The question is optional. Youth see it first, marked “From your leaders”, when they want a nudge.</li>
+              <li>Changes show on youth phones straight away. Earlier days this week can still be changed.</li>
+            </ul>
+          </InfoTip>
+        </div>
+        <p className="m">Blank day = catch-up day. NIV, through API.Bible.</p>
         <ul className={styles.days}>
           {days.map((d) => {
             const name = `ref-${d.day}`;

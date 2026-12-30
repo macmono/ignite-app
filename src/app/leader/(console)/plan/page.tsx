@@ -50,7 +50,6 @@ async function Plan({ searchParams }: { searchParams: PageProps<"/leader/plan">[
   return (
     <>
       <h1>Reading plan</h1>
-      <p className="m">Changes show on youth phones straight away. Earlier days this week can still be changed.</p>
       <nav aria-label="Which week" className="chips">
         {WEEKS.map((w) => (
           <Link

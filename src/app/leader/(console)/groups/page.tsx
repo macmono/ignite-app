@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
+import { InfoTip } from "@/components/info-tip";
 import { requireLeader } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { CreateGroup, GroupCard, RetiredGroups, type GroupView, type Person } from "./groups-client";
@@ -45,19 +46,20 @@ async function Groups() {
       <Link href="/leader/people" className={`btn-link row ${styles.back}`}>
         <Icon name="back" /> People
       </Link>
-      <h1>Fellowship groups</h1>
-      <p className="m">Young people see their own group’s posts and its leaders’ names. Changes here are recorded in the action log.</p>
-
-      <div className="card soft">
-        <p className="row"><Icon name="calendar" /> <b>New year?</b></p>
-        <ol className={styles.steps}>
-          <li>Create this year’s groups, or rename the ones you’re keeping.</li>
-          <li>Tick each group’s leaders.</li>
-          <li>Move each young person to their new group. They see the new group straight away. Their earlier posts stay with the old group.</li>
-          <li>Retire the old groups once they’re empty. They’re kept for the record, just hidden.</li>
-        </ol>
-        <p className="m">Nobody needs to re-join or get a new code.</p>
+      <div className="with-info">
+        <h1>Fellowship groups</h1>
+        <InfoTip>
+          <p><b>New year?</b></p>
+          <ol>
+            <li>Create this year’s groups, or rename the ones you’re keeping.</li>
+            <li>Tick each group’s leaders.</li>
+            <li>Move each young person to their new group. Their earlier posts stay with the old group.</li>
+            <li>Retire the old groups once they’re empty. They’re kept for the record, just hidden.</li>
+          </ol>
+          <p>Nobody needs to re-join or get a new code. Changes here are recorded in the action log.</p>
+        </InfoTip>
       </div>
+      <p className="m">Young people see their own group’s posts and its leaders’ names.</p>
 
       <CreateGroup />
 

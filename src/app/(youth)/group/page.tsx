@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
+import { InfoTip } from "@/components/info-tip";
 import { canPost, POSTING_PAUSED, requireYouth } from "@/lib/auth";
 import { ago, dayHeading, isIsoDate, todaySydney, weekdayName, weekDays, weekStart } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -160,9 +161,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
         })
       )}
 
-      <p className="m">
-        Reflections are shared at the end of each day’s reading and move off on Monday. Replies are seen by your group and its leaders.
-      </p>
+      <div className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+        <p className="m">Replies are seen by your group and its leaders.</p>
+        <InfoTip><p>Reflections are shared at the end of each day’s reading. They move off on Monday.</p></InfoTip>
+      </div>
     </>
   );
 }

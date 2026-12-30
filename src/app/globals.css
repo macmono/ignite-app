@@ -254,6 +254,32 @@ label, .lab { font-weight: 800; font-size: 15px; }
 .check-row { flex-wrap: nowrap; align-items: flex-start; min-height: 44px; font-weight: 600; font-size: 16px; cursor: pointer; }
 .check-row input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--ink); }
 
+/* (i) "About this" button and its pop-up (src/components/info-tip.tsx). The circle is small,
+   the tap target is 44 px. The pop-up sits in the browser's top layer, placed by the component. */
+.info-btn {
+  width: 44px; height: 44px; flex: none; border: 0; background: none; padding: 0; margin: -10px -6px;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; vertical-align: middle; color: var(--ink);
+}
+.info-i {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid currentColor; background: var(--surface);
+  font: 800 14px/1 var(--font-body), system-ui, sans-serif; font-style: normal;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.info-btn:hover .info-i { background: var(--soft); }
+.info-pop {
+  /* Until the script places it (see InfoTip), the browser centres it on screen. */
+  position: fixed; width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px);
+  background: var(--surface); color: var(--ink); border: 2px solid var(--ink); border-radius: 16px;
+  padding: 12px 14px 4px; box-shadow: 0 12px 28px -10px rgba(74, 54, 40, 0.5);
+  font: 400 15px/1.5 var(--font-body), system-ui, sans-serif; text-align: left;
+}
+.info-pop::backdrop { background: transparent; }
+.info-body { display: flex; flex-direction: column; gap: 6px; }
+.info-body ul, .info-body ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.info-pop > .btn-link { margin-top: 2px; }
+/* A heading with an (i) beside it. */
+.with-info { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
 /* Text boxes: grow downwards and wrap; never wider than the page. */
 textarea.field { resize: vertical; max-width: 100%; overflow-wrap: break-word; white-space: pre-wrap; }
 textarea.grow { field-sizing: content; min-height: 76px; max-height: 50vh; }

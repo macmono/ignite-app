@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
+import { InfoTip } from "@/components/info-tip";
 import { requireLeader } from "@/lib/auth";
 import { ago } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -138,8 +139,14 @@ async function Content() {
   const panels = {
     check: (
       <section className={styles.section} aria-labelledby="check">
-        <h2 id="check">To check</h2>
-        <p className={`m ${styles.explain}`}>Asked for all of Ignite. Nobody else sees these until a leader decides.</p>
+        <div className="with-info">
+          <h2 id="check">To check</h2>
+          <InfoTip>
+            <p>These were asked for all of Ignite.</p>
+            <p>“Approve” shows a request to the whole youth group. “Keep it to their group” shares it with their own group only.</p>
+          </InfoTip>
+        </div>
+        <p className={`m ${styles.explain}`}>Nobody else sees these until a leader decides.</p>
         {waitingList.length === 0 ? (
           <div className="card soft"><p>Nothing to check right now.</p></div>
         ) : (
@@ -155,9 +162,15 @@ async function Content() {
     ),
     leaders: (
       <section className={styles.section} aria-labelledby="leaders">
-        <h2 id="leaders">Leaders only</h2>
+        <div className="with-info">
+          <h2 id="leaders">Leaders only</h2>
+          <InfoTip>
+            <p>Sent to the leaders, never just one. Every youth leader and group leader sees them.</p>
+            <p>You can edit or delete your own reply. Youth see “(edited)”, and the earlier text is kept in the action log.</p>
+          </InfoTip>
+        </div>
         <p className={`m row ${styles.explain}`}>
-          <Icon name="users" /> Every youth leader and group leader sees these. The young person sees your replies.
+          <Icon name="users" /> All leaders see these. The young person sees your replies.
         </p>
         {leadersList.length === 0 ? (
           <div className="card soft"><p>Nothing sent to leaders right now.</p></div>
@@ -174,15 +187,21 @@ async function Content() {
     ),
     groups: (
       <section className={styles.section} aria-labelledby="groups-heading">
-        <h2 id="groups-heading">Groups</h2>
-        <p className={`m ${styles.explain}`}>Shared with one fellowship group, last 30 days.</p>
+        <div className="with-info">
+          <h2 id="groups-heading">Groups</h2>
+          <InfoTip><p>Requests from the last 30 days. Pick a group to see just its requests.</p></InfoTip>
+        </div>
+        <p className={`m ${styles.explain}`}>Seen by one fellowship group and its leaders.</p>
         <GroupFilter chips={groupChips(groups.data ?? [])} items={groupItems} />
       </section>
     ),
     ignite: (
       <section className={styles.section} aria-labelledby="ignite-heading">
-        <h2 id="ignite-heading">All Ignite</h2>
-        <p className={`m ${styles.explain}`}>Approved for the whole youth group, last 30 days.</p>
+        <div className="with-info">
+          <h2 id="ignite-heading">All Ignite</h2>
+          <InfoTip><p>Requests a leader approved for everyone, from the last 30 days.</p></InfoTip>
+        </div>
+        <p className={`m ${styles.explain}`}>Seen by the whole youth group.</p>
         {igniteItems.length ? (
           <div className="col">{igniteItems.map((i) => <div key={i.id}>{i.node}</div>)}</div>
         ) : (

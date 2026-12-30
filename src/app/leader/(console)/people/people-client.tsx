@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { Icon } from "@/components/icon";
+import { InfoTip } from "@/components/info-tip";
 import styles from "./people.module.css";
 import { addMember, clearJoinLock, issueCode, type AddMemberState, type IssuedCode } from "./actions";
 import { groupPeople, type GroupBy, type GroupInfo, type LeaderInfo } from "./group-people";
@@ -104,8 +105,13 @@ export function ClearJoinLock() {
 
   return (
     <div className="card soft">
-      <p className="row"><Icon name="lock" /> <b>Someone can’t join?</b></p>
-      <p className="m">Too many wrong codes lock Join for 15 minutes, on that phone or on the whole wifi. This clears the lock for everyone. It’s recorded in the action log.</p>
+      <div className="row" style={{ gap: 6 }}>
+        <Icon name="lock" /> <b>Someone can’t join?</b>
+        <InfoTip>
+          <p>Too many wrong codes lock Join for 15 minutes, on that phone or on the whole wifi.</p>
+          <p>This button clears the lock for everyone. It’s recorded in the action log.</p>
+        </InfoTip>
+      </div>
       <div className="row">
         <button type="button" className="btn-secondary" disabled={pending} onClick={clear}>
           {pending ? "Clearing…" : "Clear the Join lock"}
