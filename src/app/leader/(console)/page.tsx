@@ -85,8 +85,13 @@ async function Content() {
         ))}
       </section>
 
-      <Link href="/leader/campfire" className="btn-secondary row">
-        <Icon name="flame" /> Campfire: how Ignite is reading this week
+      <Link href="/leader/campfire" className={styles.campfire}>
+        <Icon name="flame" size={20} />
+        <span className={styles.campfireText}>
+          <b>Campfire</b>
+          <span className="m">how Ignite is reading this week</span>
+        </span>
+        <Icon name="next" size={18} />
       </Link>
 
       <section className="card" aria-labelledby="log">

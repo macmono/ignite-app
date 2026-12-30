@@ -15,4 +15,13 @@
 .logHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .logHead :global(.btn-link) { align-self: center; }
 
+/* Campfire: one quiet full-width row, like a list row. */
+.campfire {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--edge); border-radius: 16px;
+  color: var(--ink-strong); text-decoration: none;
+}
+.campfire > svg { flex: none; }
+.campfireText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
 .signOut { display: flex; justify-content: center; padding-top: 8px; }
