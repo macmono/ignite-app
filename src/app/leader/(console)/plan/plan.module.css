@@ -1,0 +1,13 @@
+.weekLink { text-decoration: none; }
+.weekLink[aria-current="page"] { background: var(--ink); color: var(--bg); }
+
+.days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.day { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 12px; align-items: start; padding-bottom: 12px; border-bottom: 1px solid var(--edge); }
+.day:last-child { border-bottom: 0; padding-bottom: 0; }
+.day > label { padding-top: 12px; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.today { background: var(--soft); border-radius: 14px; padding: 8px; }
+.preview { font-family: var(--font-scripture), Georgia, serif; }
+@media (max-width: 560px) {
+  .day { grid-template-columns: minmax(0, 1fr); }
+  .day > label { padding-top: 0; }
+}
