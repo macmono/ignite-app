@@ -326,10 +326,6 @@ create policy prayers_update_leader on public.prayer_requests for update to auth
 create policy prayers_delete on public.prayer_requests for delete to authenticated
   using (author_id = public.my_member_id() or public.is_leader());
 
--- Members may change only the status of their own requests.
-revoke update on public.prayer_requests from authenticated;
-grant update (status) on public.prayer_requests to authenticated;
-
 create policy prayer_replies_read on public.prayer_replies for select to authenticated
   using (exists (select 1 from public.prayer_requests r where r.id = prayer_id));
 create policy prayer_replies_insert on public.prayer_replies for insert to authenticated
@@ -350,9 +346,25 @@ create policy reports_read on public.reports for select to authenticated
 create policy audit_read on public.audit_log for select to authenticated
   using (public.is_leader());
 
--- Nobody signed out can read anything.
-revoke all on all tables in schema public from anon;
-grant select on public.people to authenticated;
+-- Table permissions, granted explicitly (the project doesn't grant them automatically).
+-- Permissions say which operations a role may attempt; the policies above decide which rows.
+revoke all on all tables in schema public from anon, authenticated;
+grant usage on schema public to authenticated, service_role;
+
+grant select, insert, update, delete on public.groups, public.members, public.consents, public.reading_plan to authenticated;
+grant select, insert, delete on public.reading_days, public.posts, public.replies, public.post_praying,
+  public.prayer_praying to authenticated;
+grant select, insert, delete on public.prayer_requests to authenticated;
+-- Only the status of a request can change (answered, archived; leaders approve).
+grant update (status) on public.prayer_requests to authenticated;
+grant select, insert on public.prayer_replies, public.reports to authenticated;
+grant select on public.audit_log, public.people to authenticated;
+-- join_codes and join_attempts: nothing for signed-in users.
+
+-- The server's secret key (Join and passcode resets only).
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+-- Nobody signed out (anon) gets anything.
 
 -- ---------------------------------------------------------------------------
 -- Triggers

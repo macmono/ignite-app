@@ -2,7 +2,7 @@
 -- Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 -- Fixtures (inserted as the database owner, so RLS doesn't apply here)
 insert into auth.users (id, email) values
@@ -51,7 +51,7 @@ select is((select count(*)::int from public.posts where group_id = 'b1000000-000
   'Youth sees posts in their own group');
 select is((select count(*)::int from public.posts where id = 'd1000000-0000-0000-0000-000000000002'), 0,
   'Youth cannot see another group''s post');
-select is((select count(*)::int from public.join_codes), 0, 'Youth cannot read join codes');
+select throws_ok($$select count(*) from public.join_codes$$, '42501', null, 'Youth cannot read join codes');
 select is((select count(*)::int from public.members), 1, 'Youth reads only their own member record');
 select is((select count(*)::int from public.consents), 0, 'Youth cannot read consent records');
 select throws_ok(
@@ -59,6 +59,10 @@ select throws_ok(
   '42501', null, 'Youth cannot post into another group');
 select throws_ok($$select * from public.peek_code('test-hash')$$, '42501', null,
   'Youth cannot call server-only code functions');
+select is((select count(*)::int from public.people where group_id is not null), 3,
+  'Youth sees names in their own group only (Sam, Aiden, Mia; not Grace in Year 9)');
+select throws_ok($$select public.consent_current('c2222222-2222-2222-2222-222222222222')$$, '42883', null,
+  'Nobody can ask about another member''s consent from outside');
 
 insert into public.reports (target_type, target_id, reason, reporter_id)
 values ('post', 'd1000000-0000-0000-0000-000000000001', 'spam', 'c1111111-1111-1111-1111-111111111111');

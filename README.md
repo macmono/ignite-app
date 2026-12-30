@@ -93,5 +93,15 @@ npx supabase test db
 - **Reports** hide the item at once through a database trigger (welfare concerns stay visible), are grouped per item, and can't be decided by the leader they're about. They're kept after accounts are deleted.
 - **Consent**: posting pauses automatically 12 months after the last recorded form.
 - **The secret key** (`SUPABASE_SECRET_KEY`) is used only in `src/lib/supabase/admin.ts`, for Join and passcode resets.
+- **Helpers stay private**: the functions the access rules use live in a `private` schema the web API doesn't expose.
+- **Security advisor** (`npx supabase db advisors --remote --type security`): expect exactly 5 warnings, all intended. `add_member`, `create_member_code`, `decide_reports` and `join_code_status` refuse anyone who isn't a verified leader, and `delete_my_account` acts only on the caller's own account. Investigate anything else it reports.
+
+## Running the access-rule tests without Docker
+
+`npx supabase test db` needs Docker. Without it, this runs the same test file against the linked project. It rolls back, so no data is left behind:
+
+```powershell
+.\scripts\test-db-remote.ps1
+```
 
 Built with Next.js 16 (App Router, Cache Components). Read `node_modules/next/dist/docs/` before changing framework code: APIs differ from older versions.
