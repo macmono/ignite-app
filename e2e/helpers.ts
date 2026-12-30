@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 // Plain JS helper shared with the demo-data script (allowJs is on).
 import { totp } from "../scripts/totp.mjs";
@@ -9,7 +10,7 @@ type Secrets = {
 };
 
 export function secrets(): Secrets {
-  return JSON.parse(readFileSync(new URL("../.demo-secrets.json", import.meta.url), "utf8"));
+  return JSON.parse(readFileSync(join(process.cwd(), ".demo-secrets.json"), "utf8"));
 }
 
 export function youth(first: string) {

@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireYouth } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -107,6 +107,7 @@ export async function reportItem(_prev: FormState, formData: FormData): Promise<
     return { error: gone ? GONE : TRY_AGAIN };
   }
 
-  refresh();
+  // The report hides the post on /group, which the browser may hold in its cache.
+  revalidatePath("/group");
   redirect(parsed.data.reason === "worried" ? "/group/report/thanks" : "/group?reported=1");
 }

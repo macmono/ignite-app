@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireYouth } from "@/lib/auth";
 import { todaySydney } from "@/lib/dates";
@@ -17,6 +17,9 @@ export async function markRead(): Promise<{ ok: true } | { ok: false; error: str
   if (error && error.code !== "23505") {
     return { ok: false, error: "Couldn’t save today’s reading. Check your connection and try again." };
   }
+  // Today and Me show reading days too: don't let a cached copy say "not read yet".
+  revalidatePath("/today");
+  revalidatePath("/me");
   refresh();
   return { ok: true };
 }
@@ -35,5 +38,6 @@ export async function sharePost(_prev: ShareState, formData: FormData): Promise<
     // 42501: the access rules refused it, which for a youth posting to their own group means consent has lapsed.
     return { error: error.code === "42501" ? CONSENT_PAUSED : "Couldn’t share that. Try again." };
   }
+  revalidatePath("/group");
   redirect("/group");
 }
