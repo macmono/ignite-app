@@ -64,7 +64,7 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
                   ) : d.preview && value(name, d.ref) === d.ref ? (
                     <p className={styles.preview}>
                       <Icon name="check" size={16} />
-                      <span>Loaded:</span>
+                      <span className={styles.previewLabel}>Loaded:</span>
                       <span className={styles.previewText}>{d.preview}</span>
                       <span className={styles.previewVersion}>NIV</span>
                     </p>
