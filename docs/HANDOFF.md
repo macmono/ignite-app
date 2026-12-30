@@ -1,0 +1,54 @@
+# Hand-over: Ignite youth app (30 December 2026, evening)
+
+Read this first in a new session, then `README.md` (what's built, how to deploy and test) and `docs/BUILD-NOTES.md` (rules and conventions). Launch target: **Tuesday 19 January 2027, to all of Ignite**.
+
+## Where everything is
+
+| What | Where |
+|---|---|
+| Code | `C:\Users\jay.yu\dev\ignite-app` (kept outside OneDrive on purpose) |
+| GitHub | https://github.com/macmono/ignite-app (private, personal account) |
+| Live site | https://ignite-seven-psi.vercel.app (Vercel Hobby, Sydney `syd1`; project `monorun/ignite`) |
+| Database | Supabase project `juxzifptontttyuxgdwb` (Sydney, free plan), linked in `supabase/` |
+| Bible text | NIV through API.Bible (free Starter plan), key in `.env.local` and Vercel |
+| Roadmap doc | https://claude.ai/artifact/UhSPNJL6AD41otNXK3X18N (has a "Build status" section) |
+| Prototype | https://claude.ai/artifact/848wH1pLdvsJwa8h21dQ8U; design review and design system in the OneDrive folder `Desktop\Claude\Youth Group App\docs` |
+
+## State of play
+
+- The whole launch version is built and live: Join, Today, SOAP, Group, reporting, Prayer, Me, delete account, passcode reset; leader Home, Plan, Reports, People, Prayer. All screens are listed in the README.
+- Tests: 90 unit (`npm test`), 20 database access-rule (`npm run test:db`), 11 end-to-end flows on a phone-sized browser, passing locally and on the live site.
+- Bible: **NIV only** (the owner's decision: no fallback translation). Stored passages are refreshed after 14 days and deleted after 30 (API.Bible Terms §11). Every reading reports a FUMS view (`src/components/fums-view.tsx`, Terms §3.3). Citation "Scripture via API.Bible" plus `/copyright`. The free plan allows 5,000 requests a month. If the text can't be fetched, the reading screen says so.
+- The API.Bible key was regenerated on 30 Dec; the old one is revoked. The new one is in `.env.local` and Vercel (Production and Preview).
+- Vercel deploys automatically from GitHub `main`; other branches get preview links on the same database.
+
+## Data in the live database now
+
+- **Demo data is still there, at the owner's request**: DemoSam, DemoLiam, DemoAiden (consent lapsed), DemoGrace, and a demo leader, plus sample posts and prayers. Logins are in `.demo-secrets.json` (git-ignored). **Run `npm run demo:clean` before any real young person joins.**
+- Real: the owner's leader account (Jay Y., `jayyu1@hotmail.com`, authenticator set up); the 7 groups of 2026; this week's reading plan (week of 28 Dec).
+
+## This laptop: things that will trip you up
+
+- **Tools:** Node is a portable install at `C:\Users\jay.yu\tools\node`, and git is at `C:\Program Files\Git\cmd`. Neither is on the app's PATH, so start shell commands with `$env:Path = "$env:USERPROFILE\tools\node;$env:ProgramFiles\Git\cmd;$env:Path"`. There's no Python and no Docker.
+- **Pushing to GitHub:** the work laptop blocks Git Credential Manager's sign-in. Push with `git -c credential.helper= push` in a Terminal tab; the owner types `macmono` and pastes a fine-grained token (Contents: read/write on ignite-app only). **One commit, the hand-over note, may still be waiting to be pushed:** check `git status -sb`.
+- **Commits:** the author email must stay `84515235+macmono@users.noreply.github.com` (set in the repo config). That's the owner's choice, and it matches Vercel Hobby's author check.
+- **Text encoding:** Windows PowerShell 5.1 corrupts UTF-8 when it rewrites files (‘ – ’ turn into `â€`). Edit with the editor tool, or read and write with `[IO.File]` and `UTF8Encoding($false)`.
+- **Vercel settings:** to replace a variable, use `vercel env add NAME production --sensitive --force --confirm-name NAME` with the value piped in. `env rm --yes` no longer works for agents.
+- **Supabase:** `npx supabase db push --remote --yes` and `npx supabase db query --remote [--read-only] "…"` both work. `supabase test db` needs Docker, so use `npm run test:db` instead.
+- **End-to-end tests:** run `npm run demo:seed` (already done), then clear the 5-try lock with `npx supabase db query --remote --yes "delete from public.join_attempts"`, then `npm run build` and `npx playwright test`. For the live site, set `$env:E2E_BASE_URL = "https://ignite-seven-psi.vercel.app"` first.
+- **Next.js 16:** it keeps visited pages hidden in the page for instant Back, so tests must count only visible elements (the `seen()` helper). After a mutation that redirects elsewhere, call `revalidatePath` on the target page. Read `node_modules/next/dist/docs/` before using an API.
+
+## Waiting on the owner or the church
+
+- [ ] The other six 2027 leaders: Linda Y., Monique, Linda C., Jeremy, Jack, Joseph. Needed: their emails, and last initials for Monique, Jeremy, Jack and Joseph. Each account is created in Supabase (Add user, auto-confirm), then marked as a leader via SQL. See the README.
+- [ ] Real names for the two "Middle girls" groups, and 2027 group changes. Confirm whether Senior high school boys is Years 10–11.
+- [ ] Replace the placeholder `YOUTH_EMAIL_DOMAIN` (`youth.ignite.invalid`) before real youth join: a subdomain the church controls, with no mail server.
+- [ ] Supabase Pro (US$25 a month), or regular exports: the free plan has no backups and pauses after 7 quiet days.
+- [ ] Switch on the nightly retention job with pg_cron before 18 Feb (`select cron.schedule('ignite-retention', '0 16 * * *', 'select public.run_retention()');`). It also removes Bible text older than 30 days.
+- [ ] Approvals and the consent forms in the roadmap countdown, and the privacy summary for parents (mention the anonymous API.Bible reading count).
+- [ ] Optional: a custom domain in Vercel, then update Supabase's Site URL and redirect URLs (currently the vercel.app address).
+
+## Known small gaps
+
+- "Pass to another leader" on an own-post report is logged, but not shown as "passed" after a reload.
+- The "From February" features in the roadmap aren't built: campfire bar, earlier weeks, dark mode, reminders, archive search, per-group weekly totals.
