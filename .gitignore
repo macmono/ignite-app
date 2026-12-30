@@ -49,3 +49,7 @@ next-env.d.ts
 
 # agent worktrees
 /.worktrees/
+
+# Playwright output
+/test-results/
+/playwright-report/

@@ -12,7 +12,8 @@
     "test:db": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-db-remote.ps1",
     "demo:seed": "node --env-file=.env.local scripts/demo-data.mjs seed",
     "demo:clean": "node --env-file=.env.local scripts/demo-data.mjs clean",
-    "demo:code": "node --env-file=.env.local scripts/demo-data.mjs code"
+    "demo:code": "node --env-file=.env.local scripts/demo-data.mjs code",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
