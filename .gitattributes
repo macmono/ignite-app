@@ -1,0 +1,6 @@
+# Store text with LF line endings in git, whatever the editor writes on Windows.
+# (Mixed endings made generated files look like thousands of changed lines.)
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.ps1 text eol=crlf
