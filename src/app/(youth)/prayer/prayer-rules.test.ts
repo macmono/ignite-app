@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askSchema, audienceLabel, audienceNote, canChangeStatus, matchesFilter, prayingLine, statusChangeSchema } from "./prayer-rules";
+import { askSchema, audienceLabel, audienceNote, canChangeStatus, matchesFilter, NOTE_TINTS, noteLook, prayingLine, statusChangeSchema } from "./prayer-rules";
 
 describe("prayer rules", () => {
   it("shows names, never a count", () => {
@@ -9,6 +9,15 @@ describe("prayer rules", () => {
     expect(prayingLine(["Mia T."], false, true)).toBe("Praying: Mia T., and friends from other groups");
     expect(prayingLine([], false, true)).toBe("Praying: friends from other groups");
     expect(prayingLine(["A.", "B.", "C."], false, false)).not.toMatch(/\d/);
+  });
+
+  it("gives each note a stable colour and a slight tilt", () => {
+    const id = "6f1c2e0a-1b2c-4d5e-8f90-123456789abc";
+    expect(noteLook(id)).toEqual(noteLook(id));
+    expect(NOTE_TINTS).toContain(noteLook(id).tint);
+    expect(Math.abs(noteLook(id).tilt)).toBeLessThanOrEqual(1);
+    const tints = new Set(Array.from({ length: 40 }, () => noteLook(crypto.randomUUID()).tint));
+    expect(tints.size).toBeGreaterThan(1);
   });
 
   it("says who will see it", () => {

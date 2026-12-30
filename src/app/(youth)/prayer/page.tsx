@@ -5,7 +5,7 @@ import { canPost, POSTING_PAUSED, requireYouth } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { AskForm } from "./ask-form";
 import { ChipTabs } from "./chip-tabs";
-import { PrayerCardView } from "./prayer-card";
+import { PrayerCardView, PrayerWall } from "./prayer-card";
 import { PRAYER_COLUMNS, toCards } from "./prayer-data";
 import { GROUP_LEADER_FILTERS, matchesFilter, WALL_FILTERS } from "./prayer-rules";
 
@@ -34,9 +34,9 @@ async function Content() {
       return [
         f.value,
         list.length ? (
-          <div className="col" key={f.value}>
+          <PrayerWall key={f.value}>
             {list.map((c) => <PrayerCardView key={c.id} card={c} />)}
-          </div>
+          </PrayerWall>
         ) : (
           <div className="card soft" key={f.value}><p>Nothing to show here yet.</p></div>
         ),

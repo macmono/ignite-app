@@ -53,6 +53,17 @@ export function prayingLine(names: string[], me: boolean, others: boolean, own =
   return `Praying: ${shown.join(", ")}${others ? ", and friends from other groups" : ""}`;
 }
 
+export const NOTE_TINTS = ["butter", "peach", "rose", "sage"] as const;
+export type NoteTint = (typeof NOTE_TINTS)[number];
+const NOTE_TILTS = [-0.8, 0.6, -0.4, 0.9] as const;
+
+/** A sticky note's colour and tilt, worked out from the request id so it never changes between visits. */
+export function noteLook(id: string): { tint: NoteTint; tilt: number } {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return { tint: NOTE_TINTS[h % NOTE_TINTS.length], tilt: NOTE_TILTS[(h >>> 4) % NOTE_TILTS.length] };
+}
+
 export const WALL_FILTERS = [
   { value: "everything", label: "Everything" },
   { value: "group", label: "My group" },

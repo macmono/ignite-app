@@ -5,21 +5,33 @@ import { deleteMyReply, setPrayerStatus, togglePraying } from "./actions";
 import { LeaderReplyForm } from "./leader-reply-form";
 import { PendingButton } from "./pending-button";
 import type { PrayerCard } from "./prayer-data";
-import { audienceLabel, prayingLine } from "./prayer-rules";
+import { Patrick_Hand } from "next/font/google";
+import type { CSSProperties } from "react";
+import { audienceLabel, noteLook, prayingLine } from "./prayer-rules";
+import styles from "./wall.module.css";
 
-/** One request on the prayer wall. Rendered behind <Suspense> (it reads the clock for "Today"). */
+// Handwriting only for the name line: it's hard to read in longer text.
+const hand = Patrick_Hand({ subsets: ["latin"], weight: "400" });
+
+/** The wall: one column on phones, two on wider screens. */
+export function PrayerWall({ children }: { children: React.ReactNode }) {
+  return <div className={styles.wall}>{children}</div>;
+}
+
+/** One request on the prayer wall, as a sticky note. Rendered behind <Suspense> (it reads the clock for "Today"). */
 export function PrayerCardView({ card }: { card: PrayerCard }) {
   const { praying } = card;
+  const look = noteLook(card.id);
   return (
-    <article className="card">
-      <div className="row" style={{ flexWrap: "nowrap" }}>
-        <Avatar name={card.authorName} avatar={card.authorAvatar} />
+    <article className={`col ${styles.note} ${styles[look.tint]}`} style={{ "--tilt": `${look.tilt}deg` } as CSSProperties}>
+      <div className={styles.who}>
+        <Avatar name={card.authorName} avatar={card.authorAvatar} size={44} />
         <div>
-          <b>{card.authorName}{card.mine && " (you)"}</b>
-          <p className="m">{card.groupName} · {audienceLabel(card.audience, card.status)} · {ago(card.createdAt)}</p>
+          <p className={`${hand.className} ${styles.name}`}>{card.authorName}{card.mine && " (you)"}</p>
+          <p className={styles.meta}>{card.groupName} · {audienceLabel(card.audience, card.status)} · {ago(card.createdAt)}</p>
         </div>
       </div>
-      <p style={{ whiteSpace: "pre-wrap" }}>{card.body}</p>
+      <p className={styles.body}>{card.body}</p>
       {card.status === "answered" && (
         <p className="success row"><Icon name="check" /> Answered</p>
       )}

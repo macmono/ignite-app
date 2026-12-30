@@ -1,0 +1,44 @@
+/* Prayer wall as sticky notes (user testing, 31 Dec: "warmer, more like sticky notes than a feed").
+   Four warm tints. Ink (#4a3628 / #6b4f3b) and muted text (#7a5c46) stay above 4.5:1 on every
+   tint (muted is the lowest, about 4.9:1). The tint and tilt come from the request id, so a note
+   keeps its look between visits. */
+.wall { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; padding-top: 6px; }
+
+.note {
+  position: relative;
+  border: 1px solid rgba(107, 79, 59, 0.28);
+  border-radius: 6px 6px 14px 6px;
+  padding: 24px 16px 16px;
+  box-shadow: 0 2px 0 rgba(74, 54, 40, 0.08), 0 10px 18px -12px rgba(74, 54, 40, 0.45);
+  color: var(--ink-strong);
+}
+/* A strip of tape across the top. Decorative only. */
+.note::before {
+  content: ""; position: absolute; top: -9px; left: 50%; width: 76px; height: 20px; margin-left: -38px;
+  background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(212, 163, 115, 0.55);
+  border-radius: 2px; transform: rotate(-3deg); pointer-events: none;
+}
+.butter { background: #fff1b8; }
+.peach { background: #ffe1c8; }
+.rose { background: #fbe0e0; }
+.sage { background: #e4f0d8; }
+
+/* A slight tilt, only for people who haven't asked for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .note { transform: rotate(var(--tilt, 0deg)); }
+}
+
+.who { display: flex; align-items: center; gap: 10px; }
+.name { font-size: 21px; line-height: 1.15; color: var(--ink-strong); }
+.meta { font-size: 14px; color: var(--muted); }
+.body { white-space: pre-wrap; }
+
+/* Replies sit on a paler patch so they read as separate from the note. Leader replies keep their green. */
+.note :global(.reply:not(.from-leader)) { background: rgba(255, 255, 255, 0.6); }
+.note :global(.chip-btn:not([aria-pressed="true"])), .note :global(.btn-secondary) { background: rgba(255, 255, 255, 0.85); }
+
+/* Wider screens: two columns, and the wall gets more room than the 480 px youth page. */
+@media (min-width: 760px) {
+  :global(.youth-main):has(.wall) { max-width: 760px; }
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
+}
