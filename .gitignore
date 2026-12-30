@@ -53,3 +53,6 @@ next-env.d.ts
 # Playwright output
 /test-results/
 /playwright-report/
+
+# Vercel project link
+.vercel

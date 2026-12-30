@@ -33,6 +33,7 @@
     "eslint-config-next": "16.5.3",
     "supabase": "^3.8.0",
     "typescript": "^5",
+    "vercel": "^69.11.1",
     "vitest": "^5.1.2"
   }
 }
