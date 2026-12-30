@@ -46,3 +46,6 @@ next-env.d.ts
 
 # demo and test logins (never commit)
 .demo-secrets.json
+
+# agent worktrees
+/.worktrees/
