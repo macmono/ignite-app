@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ignite youth app
 
-## Getting Started
+A web app (PWA) for the Ignite youth group at Cabramatta Baptist Church: daily Bible reading with SOAP, group encouragement and prayer, with leader tools and safety built in. Launch target: Tuesday 19 January 2027.
 
-First, run the development server:
+Design, prototype and roadmap live in the project folder on OneDrive (`Desktop\Claude\Youth Group App`) and at:
 
-```bash
+- Prototype: https://claude.ai/artifact/848wH1pLdvsJwa8h21dQ8U
+- Roadmap: https://claude.ai/artifact/UhSPNJL6AD41otNXK3X18N
+
+## What's built so far
+
+| Area | Status |
+|------|--------|
+| Database schema, access rules (row-level security) and server functions | `supabase/migrations/20261230000000_init.sql` |
+| Access-rule tests (16, pgTAP) | `supabase/tests/database/access_rules.test.sql` |
+| Leader sign-in with two-step verification, and first-time setup | `/leader/sign-in`, `/leader/two-step` |
+| People: add a member after consent, one-time join codes, passcode reset codes | `/leader/people` |
+| Youth Join (code → confirm → username and passcode), 5-try lock | `/join` |
+| Youth sign-in, welcome and home-screen tip | `/sign-in`, `/welcome` |
+| Code and validation unit tests (35) | `src/lib/*.test.ts` |
+
+Next: Today and SOAP, then Group, Prayer and reports (build weeks 1 and 2 in the roadmap).
+
+## One-time setup (about 30 minutes)
+
+You need: a Supabase account (free to start; switch to Pro before launch) and, for hosting later, a Cloudflare account.
+
+1. **Create the Supabase project** in the **Sydney** region. Note the project URL and keys (Project Settings → API).
+2. **Lock down sign-up** (Authentication → Sign In / Providers):
+   - Turn **off** “Allow new users to sign up”. Youth accounts are created only by the Join flow; leaders are invited.
+   - Keep the Email provider on. “Confirm email” can stay as it is: Join creates accounts already confirmed.
+3. **Turn on two-step verification** (Authentication → Multi-Factor): enable **TOTP (App Authenticator)**.
+4. **Settings file**: copy `.env.example` to `.env.local` and fill in every value. Never commit `.env.local`.
+5. **Create the database** (from this folder):
+
+   ```powershell
+   npx supabase login
+   ```
+
+   ```powershell
+   npx supabase link --project-ref YOUR-PROJECT-REF
+   ```
+
+   ```powershell
+   npx supabase db push
+   ```
+
+6. **Add the fellowship groups** (Supabase → SQL editor), with the real names:
+
+   ```sql
+   insert into public.groups (name, sort) values ('Year 7–8', 1), ('Year 9', 2), ('Year 10', 3), ('Year 11–12', 4);
+   ```
+
+7. **Add the first leader**: Authentication → Users → **Invite user** with their email. After they accept, in the SQL editor:
+
+   ```sql
+   insert into public.members (auth_user_id, role, first_name, last_initial)
+   select id, 'leader', 'Josh', 'P' from auth.users where email = 'leader@example.org';
+   ```
+
+   They then sign in at `/leader/sign-in` and set up their authenticator app. Repeat for the coordinator.
+
+## Everyday commands
+
+```powershell
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```powershell
+npm test
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+npm run typecheck
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+npm run build
+```
 
-## Learn More
+Access-rule tests need Docker (local database) or a linked project:
 
-To learn more about Next.js, take a look at the following resources:
+```powershell
+npx supabase test db
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How the safety rules are enforced
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **The database decides who sees what.** Every table has row-level security; with no matching rule, access is denied. Pages and actions also check, but they're not the last line.
+- **Leaders count as leaders only after two-step verification** (`is_leader()` requires `aal2`).
+- **Codes**: only a keyed hash is stored; the plain code is shown to the leader once. Join codes last 7 days, reset codes 1 day; issuing a new one cancels the old. Five wrong tries per device in 15 minutes locks Join.
+- **No real email for youth**: their login is `username@YOUTH_EMAIL_DOMAIN`, a domain with no mail server.
+- **Reports** hide the item at once through a database trigger (welfare concerns stay visible), are grouped per item, and can't be decided by the leader they're about. They're kept after accounts are deleted.
+- **Consent**: posting pauses automatically 12 months after the last recorded form.
+- **The secret key** (`SUPABASE_SECRET_KEY`) is used only in `src/lib/supabase/admin.ts`, for Join and passcode resets.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Built with Next.js 16 (App Router, Cache Components). Read `node_modules/next/dist/docs/` before changing framework code: APIs differ from older versions.
