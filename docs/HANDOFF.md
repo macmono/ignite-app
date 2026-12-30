@@ -78,4 +78,4 @@ Read this first in a new session, then `README.md` (what's built, how to deploy 
 
 ## Known small gaps
 
-- The "From February" features in the roadmap aren't built: campfire bar, earlier weeks, dark mode, reminders, archive search, per-group weekly totals.
+- The "From February" features in the roadmap aren’t built yet: earlier weeks (catch-up works within this week), dark mode, reminders, archive search, per-group weekly totals.
