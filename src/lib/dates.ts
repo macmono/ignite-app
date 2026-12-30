@@ -45,11 +45,6 @@ export function longDay(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
 }
 
-/** "30 Dec 2026" */
-export function shortDate(day: string): string {
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-AU", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
-}
-
 /** "Today", "Yesterday", "3 days ago" or "30 Dec" for a timestamp. */
 export function ago(iso: string, now: Date = new Date()): string {
   const days = Math.floor((Date.parse(todaySydney(now)) - Date.parse(todaySydney(new Date(iso)))) / 864e5);

@@ -66,7 +66,6 @@ export const CONCERN_STEPS = [
   { key: "danger", label: "If anyone is in immediate danger: call 000, then the safeguarding lead" },
   { key: "parent", label: "Agree with the safeguarding lead whether to contact a parent or carer" },
 ] as const;
-export type StepKey = (typeof CONCERN_STEPS)[number]["key"];
 
 const unique = (xs: string[]) => Array.from(new Set(xs));
 
