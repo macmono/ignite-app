@@ -11,13 +11,14 @@ Design, prototype and roadmap live in the project folder on OneDrive (`Desktop\C
 
 **https://ignite-seven-psi.vercel.app** — Vercel Hobby (free), Sydney region (`vercel.json`), database on Supabase in Sydney. All 10 end-to-end flows pass against it.
 
-Deploy a new version from this folder (signed in with `npx vercel login`):
+Code: **https://github.com/macmono/ignite-app** (private). Vercel deploys from it automatically:
 
-```powershell
-npx vercel deploy --prod --yes
-```
+- a push to `main` updates the live site
+- a push to any other branch gets its own preview link (same database: be careful with test data)
 
-Production settings live in Vercel (Project → Settings → Environment Variables): the same five as `.env.local`. Keep `CODE_PEPPER` identical everywhere, or codes issued in one place won't work in another.
+From this laptop, pushes use a fine-grained GitHub access token (Contents: read and write on this repo only), because the work laptop blocks Git Credential Manager's browser sign-in. A manual deploy still works too: `npx vercel deploy --prod --yes`.
+
+Settings live in Vercel (Project → Settings → Environment Variables) for Production and Preview: the same five as `.env.local`. Keep `CODE_PEPPER` identical everywhere, or codes issued in one place won't work in another.
 
 ## What's built (launch version, 30 December 2026)
 
