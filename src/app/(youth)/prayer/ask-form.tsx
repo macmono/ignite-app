@@ -3,7 +3,6 @@
 import { CountedTextarea } from "@/components/counted-textarea";
 import { useActionState, useState } from "react";
 import { Icon } from "@/components/icon";
-import { InfoTip } from "@/components/info-tip";
 import { askForPrayer, type AskState } from "./actions";
 import { AUDIENCE_OPTIONS, audienceNote, PRAYER_MAX, type Audience } from "./prayer-rules";
 
@@ -27,7 +26,7 @@ export function AskForm({ groupName }: { groupName: string }) {
         </button>
         {state.ok && (
           <p className="success" role="status">
-            {state.waiting ? "Sent. A leader will check it before all of Ignite sees it." : "Posted. Thanks for sharing."}
+            {state.waiting ? "Sent. A leader will check it first." : "Posted. Thanks for sharing."}
           </p>
         )}
       </>
@@ -41,16 +40,7 @@ export function AskForm({ groupName }: { groupName: string }) {
         id="prayer-body" name="body" className="field" rows={3} maxLength={PRAYER_MAX} required defaultValue={state.body}
         aria-invalid={state.error ? true : undefined} aria-describedby={state.error ? "prayer-error" : undefined}
       />
-      <div className="with-info">
-        <p className="lab" id="audience-label">Who can see it?</p>
-        <InfoTip>
-          <ul>
-            <li><b>My group:</b> your {groupName} group and its leaders.</li>
-            <li><b>Leaders only:</b> all youth leaders, never just one. Their replies are seen by you and the leaders.</li>
-            <li><b>All Ignite:</b> a leader checks it first, then the whole youth group can see it.</li>
-          </ul>
-        </InfoTip>
-      </div>
+      <p className="lab" id="audience-label">Who can see it?</p>
       <div className="chips" role="group" aria-labelledby="audience-label">
         {AUDIENCE_OPTIONS.map((o) => {
           const on = o.value === audience;

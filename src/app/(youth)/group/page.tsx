@@ -4,7 +4,6 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
-import { InfoTip } from "@/components/info-tip";
 import { canPost, POSTING_PAUSED, requireYouth } from "@/lib/auth";
 import { ago, dayHeading, isIsoDate, todaySydney, weekdayName, weekDays, weekStart } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -101,18 +100,13 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
             <h2 id="day-reading" className="row"><Icon name="book" /> {plan.passage_ref}</h2>
             {plan.question && <p><b>From your leaders:</b> {plan.question}</p>}
             {!iRead ? (
-              <Link className="btn-primary" href={readHref}>Read it, then share a reflection</Link>
+              <Link className="btn-primary" href={readHref}>Read it</Link>
             ) : !iShared && posting ? (
-              <p className="m">You’ve read this. Reflections are shared at the end of the reading: <Link href={readHref}>go through it again</Link> to share one.</p>
+              <Link className="btn-secondary" href={`${readHref}${readHref.includes("?") ? "&" : "?"}share=1`}>Share a reflection</Link>
             ) : null}
           </>
-        ) : day === today ? (
-          <h2 id="day-reading">No reading set (catch-up day)</h2>
         ) : (
-          <>
-            <h2 id="day-reading">Catch-up day</h2>
-            <p className="m">No reading was set for this day. A good time to catch up on one you missed.</p>
-          </>
+          <h2 id="day-reading">Catch-up day</h2>
         )}
       </section>
 
@@ -167,7 +161,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
                   </Link>
                 )}
               </div>
-              <p className="m">{prayingLine(prayers, names, me.memberId)}</p>
+              {prayers.length > 0 && <p className="m">{prayingLine(prayers, names, me.memberId)}</p>}
 
               {posting && <ReplyForm postId={post.id} authorName={author} />}
             </article>
@@ -175,10 +169,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/group">["se
         })
       )}
 
-      <div className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
-        <p className="m">Replies are seen by your group and its leaders.</p>
-        <InfoTip><p>Reflections are shared at the end of each day’s reading. They move off on Monday.</p></InfoTip>
-      </div>
+      <p className="m">Seen by your group and leaders.</p>
     </>
   );
 }

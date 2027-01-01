@@ -36,7 +36,6 @@ export default function Page() {
     <>
       <Link href="/me" className="btn-link row"><Icon name="back" /> Me</Link>
       <h1>Pick an animal</h1>
-      <p className="m">It shows next to your name. There are no photos in Ignite, so everyone picks from these.</p>
       <Suspense fallback={<p className="m">Loading…</p>}>
         <Picker />
       </Suspense>

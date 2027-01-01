@@ -24,6 +24,6 @@ export const reportSchema = z.object({
 });
 
 /** Messages shown to young people. */
-export const PAUSED = "Posting is paused until a leader has your renewed consent form. Reading still counts.";
+export const PAUSED = "Posting is paused until a leader gets your updated consent form. You can still read and pray.";
 export const GONE = "This isn’t here any more. It may have been hidden or deleted.";
 export const TRY_AGAIN = "Something went wrong. Try again in a minute.";

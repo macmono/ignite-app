@@ -29,9 +29,7 @@ export default function WelcomePage() {
           <li><b>iPhone (Safari):</b> tap Share, then “Add to Home Screen”.</li>
           <li><b>Android (Chrome):</b> tap the ⋮ menu, then “Install app”.</li>
         </ol>
-        <p className="m">It opens like an app, with no app store, no ads and no tracking.</p>
       </div>
-      <p className="m">Your notes go in your own notebook. The app only remembers which days you read and what you choose to post.</p>
     </main>
   );
 }

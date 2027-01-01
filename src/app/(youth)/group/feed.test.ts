@@ -39,7 +39,7 @@ describe("groupReplies", () => {
 describe("prayingLine", () => {
   const names = new Map([["me", "Sam K."], ["mia", "Mia T."], ["josh", "Josh P."]]);
   it("invites the first prayer", () => {
-    expect(prayingLine([], names, "me")).toBe("Be the first to pray");
+    expect(prayingLine([], names, "me")).toBe("");
   });
   it("lists names with You last, never a number", () => {
     expect(prayingLine(["me", "mia"], names, "me")).toBe("Praying: Mia T., You");

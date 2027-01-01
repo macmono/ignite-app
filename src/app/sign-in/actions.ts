@@ -7,7 +7,7 @@ import { usernameSchema } from "@/lib/validation";
 
 export type SignInState = { error?: string; username?: string };
 
-const NO_MATCH = "That username and passcode don’t match. Forgot your passcode? Ask a leader for a reset code.";
+const NO_MATCH = "That username and passcode don’t match.";
 
 export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const typed = String(formData.get("username") ?? "");

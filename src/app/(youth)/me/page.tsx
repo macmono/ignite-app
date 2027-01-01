@@ -34,7 +34,7 @@ async function Content() {
       <div className="card soft">
         <h2>My journey</h2>
         <p style={{ fontFamily: "var(--font-display)", fontSize: 36, lineHeight: 1.1 }}>{days} {days === 1 ? "day" : "days"}</p>
-        <p className="m">Days you’ve read since joining. Only you see this.</p>
+        <p className="m">Only you see this.</p>
       </div>
     </>
   );
@@ -47,7 +47,8 @@ export default function Page() {
         <Content />
       </Suspense>
       <Link className="btn-primary" href="/me/history"><Icon name="book" /> My history</Link>
-      <div className="card">
+      <details className="card">
+        <summary>Your data</summary>
         <h2 className="row"><Icon name="shield" /> What we keep</h2>
         <p>Your first name and last initial, age group, fellowship group, the days you read, and anything you post.</p>
         <p className="m">Not your notebook, surname, birthday, school, photos or location.</p>
@@ -56,8 +57,8 @@ export default function Page() {
           <li><Icon name="clock" /> <span><b>30 days:</b> prayer requests move to Archived</span></li>
           <li><Icon name="trash" /> <span><b>12 months:</b> posts, prayer requests and reading days are deleted</span></li>
         </ul>
-        <p className="m">When you read, the app tells API.Bible (which supplies the NIV text) that the passage was shown, as the Bible publisher requires. It sends a random number for your device, never your name or account.</p>
-      </div>
+        <p className="m">When you read, API.Bible is told the passage was shown. It never gets your name.</p>
+      </details>
       <HelpBox />
       <form action={signOut} className="col">
         <button className="btn-secondary"><Icon name="logout" /> Sign out</button>

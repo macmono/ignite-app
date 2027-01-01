@@ -2,7 +2,7 @@
 
 import { CountedTextarea } from "@/components/counted-textarea";
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { FumsView } from "@/components/fums-view";
 import { Icon } from "@/components/icon";
 import type { Verse } from "@/lib/bible";
@@ -35,20 +35,39 @@ type Props = {
   firstName: string;
   groupName: string;
   canPost: boolean;
+  /** Open on the share box: the day was already read and they tapped "Share a reflection". */
+  startDone?: boolean;
 };
 
 // The verses someone picks stay in this component's state: they are never sent anywhere.
-export function Soap({ day, dayName, passageRef, verses, fumsToken, question, firstName, groupName, canPost }: Props) {
+export function Soap({ day, dayName, passageRef, verses, fumsToken, question, firstName, groupName, canPost, startDone = false }: Props) {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number[]>([]);
   const [stuck, setStuck] = useState(false);
   // User testing: the whole passage, with the picked verses highlighted, gave the most context.
   const [whole, setWhole] = useState(true);
-  const [finished, setFinished] = useState(false);
+  const [finished, setFinished] = useState(startDone);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+
+  // Next keeps this screen alive in the background after you leave (Activity). A reading in
+  // progress is kept ("Save for later"), but a finished one starts again from S next time.
+  const finishedNow = useRef(finished);
+  useEffect(() => {
+    finishedNow.current = finished;
+  }, [finished]);
+  useLayoutEffect(
+    () => () => {
+      if (!finishedNow.current || startDone) return;
+      moved.current = false;
+      setFinished(false);
+      setStep(0);
+      setPicked([]);
+    },
+    [startDone],
+  );
 
   useEffect(() => {
     // Move focus to the new step's title (not on first load).
@@ -71,7 +90,7 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
       } else setError(r.error);
     });
 
-  if (finished) return <Done day={day} dayName={dayName} firstName={firstName} groupName={groupName} canPost={canPost} headingRef={heading} />;
+  if (finished) return <Done day={day} firstName={firstName} groupName={groupName} canPost={canPost} sharing={startDone} headingRef={heading} />;
 
   const s = STEPS[step];
   const nudges = nudgesFor(s, question);
@@ -105,20 +124,20 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
         ))}
       </div>
 
-      <p className="m">Step {step + 1} of 4 · {passageRef}</p>
+      <p className="m">{passageRef}</p>
       <h1 ref={heading} tabIndex={-1}>{s.title}</h1>
       <p>{s.prompt}</p>
 
       {step === 0 ? (
         <div className={styles.verses}>
-          <p className={`row ${styles.tapHint}`} role="status">
-            <Icon name="pen" size={18} />
-            <span>
-              {pickedCount === 0
-                ? "Tap a verse to highlight it. Tap again to remove it."
-                : `${pickedCount} ${pickedCount === 1 ? "verse" : "verses"} highlighted. It stays on the next steps.`}
-            </span>
-          </p>
+          <div role="status">
+            {pickedCount > 0 && (
+              <p className={`row ${styles.tapHint}`}>
+                <Icon name="pen" size={18} />
+                <span>{pickedCount} {pickedCount === 1 ? "verse" : "verses"} highlighted</span>
+              </p>
+            )}
+          </div>
           {verses.map((v) => (
             <button
               key={v.n}
@@ -137,7 +156,7 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
           </p>
           {chapterLink && (
             <a className="btn-link row" style={{ flexWrap: "nowrap", gap: 8 }} href={chapterLink.href} target="_blank" rel="noopener noreferrer">
-              <Icon name="book" /> <span>Read all of {chapterLink.label} for context<span className="sr-only"> (opens Bible Gateway in a new tab)</span></span>
+              <Icon name="book" /> <span>Read the whole chapter<span className="sr-only"> ({chapterLink.label})</span><span className="sr-only"> (opens Bible Gateway in a new tab)</span></span>
             </a>
           )}
         </div>
@@ -173,7 +192,7 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
       </div>
 
       <button type="button" className="btn-secondary" aria-expanded={stuck} aria-controls="stuck-questions" onClick={() => setStuck((v) => !v)}>
-        <Icon name="bulb" /> Need a nudge? Try a question
+        <Icon name="bulb" /> Need a nudge?
       </button>
       {stuck && (
         <div className="card" id="stuck-questions">
@@ -205,17 +224,18 @@ export function Soap({ day, dayName, passageRef, verses, fumsToken, question, fi
 
 function Done({
   day,
-  dayName,
   firstName,
   groupName,
   canPost,
+  sharing,
   headingRef,
 }: {
   day: string;
-  dayName: string | null;
   firstName: string;
   groupName: string;
   canPost: boolean;
+  /** Came straight here to share (the day was already read): no celebration. */
+  sharing: boolean;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const [state, action, pending] = useActionState<ShareState, FormData>(sharePost, {});
@@ -225,14 +245,15 @@ function Done({
 
   return (
     <>
-      <div className={styles.celebrate}>
-        {/* A tick, not a flame: in testing the flame read as a streak counter. */}
-        <div className={styles.burst} aria-hidden="true"><Icon name="check" size={54} /></div>
-        <h1 ref={headingRef} tabIndex={-1}>You did it, {firstName}!</h1>
-        <p className="m">
-          S · O · A · P done. Only {dayName ? `${dayName}’s` : "today’s"} date is saved. Your notebook stays yours.
-        </p>
-      </div>
+      {sharing ? (
+        <h1 ref={headingRef} tabIndex={-1}>Share a reflection</h1>
+      ) : (
+        <div className={styles.celebrate}>
+          {/* A tick, not a flame: in testing the flame read as a streak counter. */}
+          <div className={styles.burst} aria-hidden="true"><Icon name="check" size={54} /></div>
+          <h1 ref={headingRef} tabIndex={-1}>You did it, {firstName}!</h1>
+        </div>
+      )}
 
       {!canPost ? (
         <>
@@ -242,7 +263,7 @@ function Done({
       ) : (
       <form action={action} className="col" noValidate>
         <input type="hidden" name="day" value={day} />
-        <p>Want to encourage your group? Pick a starter or write your own.</p>
+        {!sharing && <p>Share with your group?</p>}
         <div className="chips" role="group" aria-label="Starters">
           {STARTERS.map((s) => (
             <button key={s} type="button" className="chip-btn" aria-pressed={starter === s} onClick={() => setText((t) => applyStarter(t, s))}>
@@ -251,7 +272,7 @@ function Done({
             </button>
           ))}
         </div>
-        <label htmlFor="body">Your post</label>
+        <label htmlFor="body" className="sr-only">Your post</label>
         <CountedTextarea
           id="body"
           name="body"
@@ -265,7 +286,7 @@ function Done({
           aria-invalid={state.error ? true : undefined}
         />
         <p className="m row" id="who-sees" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
-          <Icon name="eye" /> <span>Seen by {audience} and its leaders.</span>
+          <Icon name="eye" /> <span>Seen by {audience} and leaders.</span>
         </p>
         {state.error && <p className="error" role="alert">{state.error}</p>}
         <button className="btn-primary" disabled={pending}>{pending ? "Sharing…" : "Share with my group"}</button>

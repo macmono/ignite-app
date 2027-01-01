@@ -26,35 +26,33 @@ export function Intro() {
 
       {step === 0 && (
         <>
-          <p>Ignite is our youth group’s app for reading the Bible a little each day, encouraging your group, and praying for each other.</p>
+          <p>Read the Bible a little each day, with your group.</p>
           <ul className="col" style={{ paddingLeft: 22, margin: 0 }}>
-            <li>A short passage each day, set by your leaders.</li>
-            <li>Aim for 3 days a week. Missed one? Just pick up today.</li>
-            <li>No likes, no streaks, no private messages.</li>
+            <li>A short passage each day.</li>
+            <li>Aim for 3 days a week.</li>
+            <li>No likes, streaks or private messages.</li>
           </ul>
         </>
       )}
 
       {step === 1 && (
         <>
-          <p>SOAP is four simple steps for reading. The app walks you through them.</p>
-          <dl className="soap-list">
-            <dt>S</dt><dd><b>Scripture:</b> read it slowly and tap the verse that stands out.</dd>
-            <dt>O</dt><dd><b>Observation:</b> what’s actually going on?</dd>
-            <dt>A</dt><dd><b>Application:</b> what does it mean for your week?</dd>
-            <dt>P</dt><dd><b>Prayer:</b> talk to God about it.</dd>
+                    <dl className="soap-list">
+            <dt>S</dt><dd><b>Scripture:</b> read and pick a verse</dd>
+            <dt>O</dt><dd><b>Observation:</b> what’s going on?</dd>
+            <dt>A</dt><dd><b>Application:</b> what it means for you</dd>
+            <dt>P</dt><dd><b>Prayer:</b> talk to God</dd>
           </dl>
-          <p className="m">Stuck? Every step has “Need a nudge?” with questions to help.</p>
         </>
       )}
 
       {step === 2 && (
         <>
-          <p>Before your first reading, check you have:</p>
+          <p>Before you start:</p>
           {[
-            "A notebook and pen. Your notes stay on paper, not in the app.",
-            "Ignite on your home screen (see below).",
-            "About 10 quiet minutes.",
+            "A notebook and pen.",
+            "Ignite on your home screen.",
+            "10 quiet minutes.",
           ].map((t, i) => (
             <label key={t} className="row check-row">
               <input

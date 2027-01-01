@@ -58,7 +58,7 @@ export function groupReplies<R extends { post_id: string; created_at: string; hi
 }
 
 /**
- * "Praying: Mia T., Josh P., You" or "Be the first to pray". Names only, never a number.
+ * "Praying: Mia T., Josh P., You", or nothing when nobody has. Names only, never a number.
  * Other people are sorted by name; "You" comes last.
  */
 export function prayingLine(memberIds: string[], names: Map<string, string>, meId: string): string {
@@ -70,7 +70,7 @@ export function prayingLine(memberIds: string[], names: Map<string, string>, meI
     .filter((n): n is string => !!n)
     .sort((a, b) => a.localeCompare(b));
   const all = me ? [...others, "You"] : others;
-  return all.length ? `Praying: ${all.join(", ")}` : "Be the first to pray";
+  return all.length ? `Praying: ${all.join(", ")}` : "";
 }
 
 /** The days that have a reflection (a row from the query), as a set. A presence marker only: never counted. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, ago, dayHeading, isIsoDate, longDay, timeSydney, todaySydney, weekDays, weekdayName, weekStart } from "./dates";
+import { addDays, ago, dayHeading, isIsoDate, longDay, shortDay, timeSydney, todaySydney, weekDays, weekdayName, weekStart } from "./dates";
 
 describe("dates", () => {
   it("uses Sydney time for today", () => {
@@ -20,6 +20,7 @@ describe("dates", () => {
 
   it("formats a long day", () => {
     expect(longDay("2026-12-30")).toBe("Wednesday 30 December");
+    expect(shortDay("2026-12-30")).toBe("Wed 30 Dec");
     expect(weekdayName("2026-12-28")).toBe("Monday");
   });
 

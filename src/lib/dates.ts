@@ -40,6 +40,13 @@ export function weekdayName(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "long" });
 }
 
+/** "Wed 30 Dec" */
+export function shortDay(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-AU", { timeZone: "UTC", ...o });
+  return `${part({ weekday: "short" }).replace(",", "")} ${part({ day: "numeric" })} ${part({ month: "short" })}`;
+}
+
 /** "Wednesday 30 December" */
 export function longDay(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });

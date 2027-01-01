@@ -29,7 +29,7 @@ export async function CampfireCard() {
             <p className="m">{LEVEL_LINES[mine.level]}</p>
           </>
         ) : (
-          <p className="m">Your group’s fire will show here soon. Every reading adds a spark.</p>
+          <p className="m">Your group’s fire will show here soon.</p>
         )}
         <Link className={`btn-link ${styles.cardLink}`} href="/campfire">
           See the Ignite campfire <Icon name="next" size={18} />

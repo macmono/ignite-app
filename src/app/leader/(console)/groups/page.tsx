@@ -49,14 +49,7 @@ async function Groups() {
       <div className="with-info">
         <h1>Fellowship groups</h1>
         <InfoTip>
-          <p><b>New year?</b></p>
-          <ol>
-            <li>Create this year’s groups, or rename the ones you’re keeping.</li>
-            <li>Tick each group’s leaders.</li>
-            <li>Move each young person to their new group. Their earlier posts stay with the old group.</li>
-            <li>Retire the old groups once they’re empty. They’re kept for the record, just hidden.</li>
-          </ol>
-          <p>Nobody needs to re-join or get a new code. Changes here are recorded in the action log.</p>
+          <p><b>New year?</b> Create or rename groups, tick leaders, then move each young person. Earlier posts stay with the old group. Nobody needs a new code.</p>
         </InfoTip>
       </div>
       <p className="m">Young people see their own group’s posts and its leaders’ names.</p>
