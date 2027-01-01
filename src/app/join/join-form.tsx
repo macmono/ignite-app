@@ -11,7 +11,7 @@ export function JoinForm() {
     return (
       <form action={action} className="col" noValidate>
         <h1>Join with your code</h1>
-        <p>A leader gives you a one-time code after your parent or carer’s signed consent form is in. There’s no open sign-up.</p>
+        <p>A leader gives you a code once your consent form is in.</p>
         <label htmlFor="code">Your code</label>
         <input
           id="code" name="code" className="field" defaultValue={state.code} required
@@ -20,7 +20,7 @@ export function JoinForm() {
         />
         {state.error && <p id="code-error" className="error" role="alert">{state.error}</p>}
         <button className="btn-primary" disabled={pending}>{pending ? "Checking…" : "Check my code"}</button>
-        <p className="m">Codes look like IG-K7Q4M9. They work once and expire after 7 days.</p>
+        <p className="m">Looks like IG-K7Q4M9. Works once, for 7 days.</p>
       </form>
     );
   }

@@ -11,7 +11,7 @@ export const STEPS: Step[] = [
   {
     letter: "S",
     title: "Scripture",
-    prompt: "Read it slowly, twice. Tap the verse that stands out to you.",
+    prompt: "Read it slowly. Tap the verse that stands out.",
     notebook: "Copy that verse out by hand.",
     questions: [
       "Read it out loud. Which words stand out this time?",
@@ -65,7 +65,7 @@ export function nudgesFor(step: Step, leaderQuestion?: string | null): Nudge[] {
 
 export const STARTERS = ["God is…", "This week I will…", "I’m thankful for…", "A question I have…"] as const;
 
-export const CONSENT_PAUSED = "Posting is paused until a leader has your renewed consent form. Reading still counts.";
+export const CONSENT_PAUSED = "Posting is paused until a leader gets your updated consent form. You can still read and pray.";
 
 /** Adds or removes a verse number from the picked list, keeping it sorted. */
 export function togglePick(picked: number[], n: number): number[] {

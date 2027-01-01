@@ -29,7 +29,7 @@ export async function askForPrayer(_prev: AskState, formData: FormData): Promise
     const blocked = error.code === "42501";
     return {
       error: blocked
-        ? "You can’t post right now. Your parent or carer’s consent form may need renewing: ask a youth leader."
+        ? "Posting is paused until a leader gets your updated consent form. You can still read and pray."
         : TRY_AGAIN,
       body: typed,
       audience: parsed.data.audience,

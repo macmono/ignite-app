@@ -23,7 +23,8 @@ function Message({ title, children }: { title: string; children: React.ReactNode
 
 async function Read({ searchParams }: { searchParams: PageProps<"/today/read">["searchParams"] }) {
   const me = await requireYouth();
-  const t = await loadToday(me.memberId, { withText: true, day: (await searchParams).day });
+  const { day, share } = await searchParams;
+  const t = await loadToday(me.memberId, { withText: true, day });
 
   if (!t.choice.ok) {
     return t.choice.reason === "no-passage" ? (
@@ -54,8 +55,15 @@ async function Read({ searchParams }: { searchParams: PageProps<"/today/read">["
   }
 
   const posting = await canPost();
+  // "Share a reflection" on an already-read day opens the share box straight away.
+  const alreadyRead = t.week.some((d) => d.day === t.day && d.read);
+  const startDone = share === "1" && alreadyRead;
   return (
     <Soap
+      // A new day (or mode) is a fresh reading. Without the key, Next keeps the previous
+      // reading's state (Activity), so a catch-up opened straight onto "You did it!".
+      key={`${t.day}:${startDone ? "share" : "read"}`}
+      startDone={startDone}
       day={t.day}
       dayName={t.choice.catchUp ? weekdayName(t.day) : null}
       passageRef={t.ref}

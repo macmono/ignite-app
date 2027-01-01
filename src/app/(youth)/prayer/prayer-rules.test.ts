@@ -3,8 +3,7 @@ import { askSchema, audienceLabel, audienceNote, canChangeStatus, matchesFilter,
 
 describe("prayer rules", () => {
   it("shows names, never a count", () => {
-    expect(prayingLine([], false, false)).toBe("Be the first to pray");
-    expect(prayingLine([], false, false, true)).toBe("Nobody has tapped Praying yet");
+    expect(prayingLine([], false, false)).toBe("");
     expect(prayingLine(["Mia T."], true, false)).toBe("Praying: Mia T., You");
     expect(prayingLine(["Mia T."], false, true)).toBe("Praying: Mia T., and friends from other groups");
     expect(prayingLine([], false, true)).toBe("Praying: friends from other groups");
@@ -21,13 +20,13 @@ describe("prayer rules", () => {
   });
 
   it("says who will see it", () => {
-    expect(audienceNote("group", "Year 10")).toBe("Seen by your Year 10 group and its leaders.");
-    expect(audienceNote("all", "Year 10")).toMatch(/A leader checks it first/);
+    expect(audienceNote("group", "Year 10")).toBe("Your Year 10 group and leaders.");
+    expect(audienceNote("all", "Year 10")).toMatch(/after a leader checks it/);
     expect(audienceNote("leaders", "Year 10")).toMatch(/never just one/);
   });
 
   it("labels waiting requests", () => {
-    expect(audienceLabel("all", "waiting")).toBe("Waiting for a leader to check");
+    expect(audienceLabel("all", "waiting")).toBe("Waiting for a leader");
     expect(audienceLabel("all", "active")).toBe("All Ignite");
     expect(audienceLabel("leaders", "answered")).toBe("Leaders only");
   });

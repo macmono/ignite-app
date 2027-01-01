@@ -142,8 +142,7 @@ async function Content() {
         <div className="with-info">
           <h2 id="check">To check</h2>
           <InfoTip>
-            <p>These were asked for all of Ignite.</p>
-            <p>“Approve” shows a request to the whole youth group. “Keep it to their group” shares it with their own group only.</p>
+            <p>“Approve” shows it to all of Ignite. “Keep it to their group” shares it with their group only.</p>
           </InfoTip>
         </div>
         <p className={`m ${styles.explain}`}>Nobody else sees these until a leader decides.</p>
@@ -165,8 +164,7 @@ async function Content() {
         <div className="with-info">
           <h2 id="leaders">Leaders only</h2>
           <InfoTip>
-            <p>Sent to the leaders, never just one. Every youth leader and group leader sees them.</p>
-            <p>You can edit or delete your own reply. Youth see “(edited)”, and the earlier text is kept in the action log.</p>
+            <p>Every leader sees these. Edited replies show “(edited)” to youth, and the old text is kept in the log.</p>
           </InfoTip>
         </div>
         <p className={`m row ${styles.explain}`}>
@@ -187,20 +185,14 @@ async function Content() {
     ),
     groups: (
       <section className={styles.section} aria-labelledby="groups-heading">
-        <div className="with-info">
-          <h2 id="groups-heading">Groups</h2>
-          <InfoTip><p>Requests from the last 30 days. Pick a group to see just its requests.</p></InfoTip>
-        </div>
+        <h2 id="groups-heading">Groups</h2>
         <p className={`m ${styles.explain}`}>Seen by one fellowship group and its leaders.</p>
         <GroupFilter chips={groupChips(groups.data ?? [])} items={groupItems} />
       </section>
     ),
     ignite: (
       <section className={styles.section} aria-labelledby="ignite-heading">
-        <div className="with-info">
-          <h2 id="ignite-heading">All Ignite</h2>
-          <InfoTip><p>Requests a leader approved for everyone, from the last 30 days.</p></InfoTip>
-        </div>
+        <h2 id="ignite-heading">All Ignite</h2>
         <p className={`m ${styles.explain}`}>Seen by the whole youth group.</p>
         {igniteItems.length ? (
           <div className="col">{igniteItems.map((i) => <div key={i.id}>{i.node}</div>)}</div>

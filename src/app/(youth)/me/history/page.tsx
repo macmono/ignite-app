@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { requireYouth } from "@/lib/auth";
-import { ago, longDay } from "@/lib/dates";
+import { ago, longDay, shortDay } from "@/lib/dates";
 import { supabaseServer } from "@/lib/supabase/server";
 import { deletePrayer, setPrayerStatus } from "../../prayer/actions";
 import { ChipTabs } from "../../prayer/chip-tabs";
@@ -65,7 +65,7 @@ async function Content() {
 
   const [days, posts, prayers] = await Promise.all([
     supabase.from("reading_days").select("day").eq("member_id", me.memberId).order("day", { ascending: false }),
-    supabase.from("posts").select("id, body, created_at").eq("author_id", me.memberId).order("created_at", { ascending: false }),
+    supabase.from("posts").select("id, body, created_at, day").eq("author_id", me.memberId).order("created_at", { ascending: false }),
     supabase.from("prayer_requests").select(PRAYER_COLUMNS).eq("author_id", me.memberId).order("created_at", { ascending: false }),
   ]);
   if (days.error || posts.error || prayers.error) throw new Error("Couldn’t load your history just now.");
@@ -74,12 +74,15 @@ async function Content() {
   const plan = dayList.length
     ? await supabase.from("reading_plan").select("day, passage_ref").in("day", dayList)
     : { data: [], error: null };
-  const refOf = new Map((plan.data ?? []).map((p) => [p.day, p.passage_ref]));
+  const postDays = [...new Set(posts.data.map((p) => p.day).filter((d): d is string => !!d))].filter((d) => !dayList.includes(d));
+  const postPlan = postDays.length
+    ? await supabase.from("reading_plan").select("day, passage_ref").in("day", postDays)
+    : { data: [], error: null };
+  const refOf = new Map([...(plan.data ?? []), ...(postPlan.data ?? [])].map((p) => [p.day, p.passage_ref]));
   const cards = await toCards(supabase, me, prayers.data);
 
   const reading = (
     <div className="col">
-      <p className="m">Find your notes by date in your notebook.</p>
       {dayList.length ? (
         <ul className="list">
           {dayList.map((day) => (
@@ -102,7 +105,7 @@ async function Content() {
     <div className="col">
       {posts.data.map((p) => (
         <div key={p.id} className="card">
-          <p className="m">{ago(p.created_at)} · My group</p>
+          <p className="m">{p.day ? [shortDay(p.day), refOf.get(p.day)].filter(Boolean).join(" · ") : ago(p.created_at)}</p>
           <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
           <form action={deleteMyPost}>
             <input type="hidden" name="id" value={p.id} />
@@ -122,7 +125,6 @@ async function Content() {
         s.value,
         <div className="col" key={s.value}>
           {list.length ? list.map((q) => <PrayerItem key={q.id} q={q} />) : <Empty text="Nothing here yet." />}
-          <p className="m">Requests move to Archived after 30 days. Everything is deleted after 12 months.</p>
         </div>,
       ];
     }),

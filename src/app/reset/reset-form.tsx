@@ -9,7 +9,7 @@ export function ResetForm() {
   return (
     <form action={action} className="col" noValidate>
       <h1>Set a new passcode</h1>
-      <p>Use the reset code a youth leader gave you. It works once and expires after a day.</p>
+      <p>Use the reset code a leader gave you. It works once, for a day.</p>
 
       <label htmlFor="username">Username</label>
       <input id="username" name="username" className="field" defaultValue={state.username} required

@@ -42,7 +42,7 @@ label, .lab { font-weight: 800; font-size: 15px; }
 }
 .brand b { font-family: var(--font-display); font-weight: 600; font-size: 24px; letter-spacing: 2px; display: block; line-height: 1.1; }
 .brand small { font-size: 13px; }
-.brand svg { width: 30px; height: 30px; color: var(--accent); flex: none; }
+.brand svg { width: 34px; height: 34px; flex: none; }
 
 .btn-primary {
   min-height: 52px; border: 2px solid #6b4f3b; border-radius: 18px; background: var(--accent); color: #3a2a1f;
@@ -86,7 +86,7 @@ label, .lab { font-weight: 800; font-size: 15px; }
   width: 40px; height: 40px; border-radius: 50%; background: var(--edge); border: 2px solid #6b4f3b; color: #3a2a1f;
   font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none;
 }
-.avatar-art { flex: none; border-radius: 50%; border: 2px solid #6b4f3b; display: block; }
+.avatar-art { flex: none; display: block; overflow: visible; }
 .tag { font-size: 12px; font-weight: 800; border: 1px solid var(--ink); border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
 .tag.warn { background: var(--accent); color: #3a2a1f; border-color: #6b4f3b; }
 .tag.alert { color: var(--alert); border-color: var(--alert); }

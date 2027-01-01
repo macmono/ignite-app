@@ -199,6 +199,7 @@ test("a request for all of Ignite waits for a leader, then everyone can pray for
 test("Me shows the journey and what we keep; “Need help?” lists 000 and Kids Helpline", async () => {
   await newbie.goto("/me");
   await expect(newbie.getByRole("heading", { name: "My journey" })).toBeVisible();
+  await newbie.getByText("Your data", { exact: true }).click();
   await expect(newbie.getByRole("heading", { name: /What we keep/ })).toBeVisible();
   await newbie.getByRole("button", { name: "Need help?" }).click();
   await expect(newbie.getByText("1800 55 1800")).toBeVisible();

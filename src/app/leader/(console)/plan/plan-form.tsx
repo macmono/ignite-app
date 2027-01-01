@@ -28,11 +28,9 @@ export function PlanForm({ week, weekOf, days, challenge, talk }: Props) {
           {/* Help in a pop-up (user testing: too much text for leaders). */}
           <InfoTip label="How to write a passage">
             <ul>
-              <li>Like “Philippians 4:6–7”, “Psalm 23” or “John 15:4-5”.</li>
-              <li>One chapter at most, up to 30 verses.</li>
+              <li>Like “John 15:4-5” or “Psalm 23”. One chapter, up to 30 verses.</li>
               <li>Leave a day blank for a catch-up day.</li>
-              <li>The question is optional. Youth see it first, marked “From your leaders”, when they want a nudge.</li>
-              <li>Changes show on youth phones straight away. Earlier days this week can still be changed.</li>
+              <li>Changes show on youth phones straight away.</li>
             </ul>
           </InfoTip>
         </div>

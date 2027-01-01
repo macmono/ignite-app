@@ -26,8 +26,7 @@ export function SignInForm({ joined }: { joined: boolean }) {
       {state.error && <p className="error" role="alert">{state.error}</p>}
       <button className="btn-primary" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
       <div className="card soft">
-        <p><b>Forgot your passcode?</b></p>
-        <p>Ask a youth leader for a reset code. Leaders can’t see your passcode, and there’s no email reset, so nobody else can take over your account.</p>
+        <p>Forgot it? Ask a leader for a reset code.</p>
         <Link className="btn-link" href="/reset">Have a reset code from a leader?</Link>
       </div>
     </form>

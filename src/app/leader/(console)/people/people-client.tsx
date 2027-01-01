@@ -108,8 +108,7 @@ export function ClearJoinLock() {
       <div className="row" style={{ gap: 6 }}>
         <Icon name="lock" /> <b>Someone can’t join?</b>
         <InfoTip>
-          <p>Too many wrong codes lock Join for 15 minutes, on that phone or on the whole wifi.</p>
-          <p>This button clears the lock for everyone. It’s recorded in the action log.</p>
+          <p>Too many wrong codes lock Join for 15 minutes. This clears the lock for everyone and is logged.</p>
         </InfoTip>
       </div>
       <div className="row">

@@ -64,8 +64,7 @@ export async function canPost(): Promise<boolean> {
 }
 
 /** The notice shown instead of posting forms while consent has lapsed. */
-export const POSTING_PAUSED =
-  "Posting is paused until a leader has your parent or carer’s renewed consent form. You can still read, and tap Praying.";
+export const POSTING_PAUSED = "Posting is paused until a leader gets your updated consent form. You can still read and pray.";
 
 /**
  * The signed-in leader, after two-step verification. Anyone else is sent to sign in.

@@ -31,14 +31,14 @@ export const AUDIENCE_OPTIONS: { value: Audience; label: string }[] = [
 
 /** Who will see it, said before posting. */
 export function audienceNote(audience: Audience, groupName: string): string {
-  if (audience === "all") return "A leader checks it first, then the whole youth group can see it.";
-  if (audience === "leaders") return "Seen by all youth leaders, never just one. Their replies are seen by you and the leaders.";
-  return `Seen by your ${groupName} group and its leaders.`;
+  if (audience === "all") return "All of Ignite, after a leader checks it.";
+  if (audience === "leaders") return "All youth leaders (never just one).";
+  return `Your ${groupName} group and leaders.`;
 }
 
 /** The label on a card: where it's shared, or that it's still waiting for a leader. */
 export function audienceLabel(audience: Audience, status: PrayerStatus): string {
-  if (status === "waiting") return "Waiting for a leader to check";
+  if (status === "waiting") return "Waiting for a leader";
   return AUDIENCE_OPTIONS.find((o) => o.value === audience)?.label ?? "My group";
 }
 
@@ -46,9 +46,10 @@ export function audienceLabel(audience: Audience, status: PrayerStatus): string 
  * "Praying: Mia T., You". Names only, never a number. People the reader isn't
  * allowed to see by name (other groups, on All Ignite requests) are mentioned without a count.
  */
-export function prayingLine(names: string[], me: boolean, others: boolean, own = false): string {
+export function prayingLine(names: string[], me: boolean, others: boolean): string {
   const shown = [...names, ...(me ? ["You"] : [])];
-  if (!shown.length && !others) return own ? "Nobody has tapped Praying yet" : "Be the first to pray";
+  // Nobody yet: say nothing (user testing: less text on the wall).
+  if (!shown.length && !others) return "";
   if (!shown.length) return "Praying: friends from other groups";
   return `Praying: ${shown.join(", ")}${others ? ", and friends from other groups" : ""}`;
 }

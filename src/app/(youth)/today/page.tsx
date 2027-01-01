@@ -49,7 +49,7 @@ async function Today() {
           <>
             <p className="m">Today</p>
             <h1 id="passage-heading">Catch-up day</h1>
-            <p>No new passage today. Catch up on one you missed, or rest.</p>
+            <p>No new passage today. Catch up or rest.</p>
           </>
         )}
       </section>
@@ -81,8 +81,8 @@ async function Today() {
         </div>
         <p className="m">
           {t.week.some((d) => d.catchUp)
-            ? "Aim for 3 days this week. Tap a day you missed to catch up."
-            : "Aim for 3 days this week. Missed one? Just pick up today."}
+            ? "Tap a missed day to catch up."
+            : "Aim for 3 days this week."}
         </p>
       </section>
 
@@ -94,7 +94,7 @@ async function Today() {
           {t.challenge && <p>{t.challenge}</p>}
           {t.talk && (
             <details className={styles.details}>
-              <summary>Tap to see Friday’s talk in one line</summary>
+              <summary>Friday’s talk</summary>
               <p>{t.talk}</p>
             </details>
           )}
